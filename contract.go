@@ -43,6 +43,9 @@ func (c *Client) checkMutation(ctx context.Context, op operation, params map[str
 	if c.config.LegacyReadOnly && op.Method != "GET" {
 		return &CompatibilityError{Reason: "legacy mode is read-only"}
 	}
+	if op.ID == "recoverChatDictionary" {
+		return c.checkDictionaryRead(ctx, params)
+	}
 	if op.ID == "getDetachedTask" {
 		return c.requireFeatures(ctx, "detached_background")
 	}
@@ -85,6 +88,9 @@ func (c *Client) checkMutation(ctx context.Context, op operation, params map[str
 		}
 	}
 	requiredFeatures := []string{}
+	if op.ID == "sendChatMessage" && protectedMessage(body) {
+		requiredFeatures = append(requiredFeatures, piiCapability)
+	}
 	if c.config.NativeTasks && atpOperation(op) {
 		requiredFeatures = append(requiredFeatures, "detached_background")
 	}

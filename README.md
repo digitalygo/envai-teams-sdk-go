@@ -1,4 +1,5 @@
 # Envai Teams Go SDK
+[Opt-in ATP v3 PII protection](docs/anonymization.md) requires the matching Teams gateway.
 
 > Contract 3 migration: ATP and Wiki/source requests now negotiate version 3 automatically. Cost fields are nullable pointers; old-server mutations fail closed. See [migration](docs/contract3-migration.md) and [Wiki lifecycle and durable webhooks](docs/wiki.md).
 
@@ -6,7 +7,7 @@ Typed Go client for the Envai Teams HTTP API and Agent Team Protocol (ATP v3, wi
 
 The published **alpha prerelease** is [`v1.0.0-alpha.5`](https://github.com/digitalygo/envai-teams-sdk-go/releases/tag/v1.0.0-alpha.5). Pin this version for reproducible use. Prerelease APIs may change; review upgrades before production use.
 
-Includes named, typed methods for the reviewed **92-operation subset** (89 callable operations plus 3 unsupported API-key stubs), **39 typed ATP events**, SSE streaming, turn helpers, and opt-in signed client tools. No local filesystem or shell handlers are installed.
+Includes named, typed methods for the reviewed **93-operation subset** (90 callable operations plus 3 unsupported API-key stubs), **42 typed ATP events**, SSE streaming, turn helpers, and opt-in signed client tools. No local filesystem or shell handlers are installed.
 
 > [!note]
 > The 14 project-scoped operations described in [Project resources, deletion and observability](#project-resources-deletion-and-observability) are **unreleased**. They exist in the current source checkout. The published `v1.0.0-alpha.5` does not contain them, and this documentation makes no claim about a future tag, publication or version. Select a reviewed commit SHA to use them.
@@ -160,7 +161,7 @@ See [native background tasks](docs/background-tasks.md) for opt-in task sessions
 
 ## Project resources, deletion and observability
 
-Unreleased. Pinned canonical contract: `digitalygo/envai-teams` at `cc1ca7f7384bc7dd86f277d026e9c4f88386491b`. Of the 147 server operations, the reviewed subset now has 92 (89 callable plus 3 API-key stubs). Fourteen operations are new relative to the previous subset:
+Unreleased. Pinned canonical contract: `digitalygo/envai-teams` at `6b5c4f776d67b10b819a60c6295c6b5889017afb`. Of the 148 server operations, the reviewed subset now has 93 (90 callable plus 3 API-key stubs), including dictionary recovery. Fourteen operations are new relative to the previous subset:
 
 | Group | Methods | Count |
 | --- | --- | --- |
@@ -203,7 +204,7 @@ for page, err := range client.ProjectUsagePages(ctx, envai.GetProjectUsageParams
 }
 ```
 
-No new ATP event types were added: the 39 typed events and the opt-in native task surface are unchanged. `chat.cron.wakeup`, `chat.title.updated`, `billing.limit_reached` and `billing.credit_exhausted` were already typed. Billing events may have a null `turn_id` before admission or a real `turn_id` midturn, and are never turn terminals. Contract 2 (v2) remains frozen. This SDK exposes no human administration or financial surface, and the three API-key operations remain local stubs.
+Prior project operations did not change ATP events. The PII contract adds three typed ATP events (42 total). `chat.cron.wakeup`, `chat.title.updated`, `billing.limit_reached` and `billing.credit_exhausted` were already typed. Billing events may have a null `turn_id` before admission or a real `turn_id` midturn, and are never turn terminals. Contract 2 (v2) remains frozen. This SDK exposes no human administration or financial surface, and the three API-key operations remain local stubs.
 
 ## Pagination, polling and shared tool persistence
 
@@ -228,6 +229,6 @@ Workspaces, chats, agents and teams replace UserID ownership with ProjectID and 
 
 Tool registration is project-wide, not user-wide. Use ProjectTool methods and models. Deprecated UserTool aliases forward to project-scoped operations; they do not retain user-wide visibility. A project key selects its project, and any supplied project header must match it. Definition normalization ignores server-owned identity and audit metadata.
 
-The byte-exact server snapshot contains 147 operations. The explicit scripts/sdk-operations.json allowlist retains a reviewed 92-operation subset, not entire-server parity: 89 callable operations plus 3 discoverable API-key administration stubs. API-key list/create/delete fail locally before HTTP or capability discovery with ErrAPIKeyManagementUnsupported (errors.Is supported). The server requires a human session and CSRF for /api/v1/api-keys; use its authenticated application flow. This client never bypasses that boundary. Human financial and administration operations are not generated.
+The byte-exact server snapshot contains 148 operations. The explicit scripts/sdk-operations.json allowlist retains a reviewed 93-operation subset, not entire-server parity: 90 callable operations plus 3 discoverable API-key administration stubs. API-key list/create/delete fail locally before HTTP or capability discovery with ErrAPIKeyManagementUnsupported (errors.Is supported). The server requires a human session and CSRF for /api/v1/api-keys; use its authenticated application flow. This client never bypasses that boundary. Human financial and administration operations are not generated.
 
 Explicit historical legacy completion reads retain their frozen numeric/owner contract; current strict response validation still requires project ownership fields.

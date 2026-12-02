@@ -172,6 +172,20 @@
     }
   },
   {
+    "id": "recoverChatDictionary",
+    "go_name": "RecoverChatDictionary",
+    "parameters": {
+      "ChatID": "cht_01j5abcdefghjkmnpqrstvwxyz"
+    },
+    "body": null,
+    "status": 200,
+    "response": {
+      "chat_id": "cht_01j5abcdefghjkmnpqrstvwxyz",
+      "dictionary": {},
+      "dictionary_revision": 1
+    }
+  },
+  {
     "id": "streamChatEvents",
     "go_name": "StreamChatEvents",
     "parameters": {
@@ -293,6 +307,9 @@
       "families": [],
       "event_types": [
         "ping",
+        "turn.anonymization.started",
+        "turn.anonymization.finished",
+        "turn.dictionary.delta",
         "turn.started",
         "chat.title.updated",
         "turn.completed",

@@ -147,7 +147,7 @@ func TestOnlyReviewedOperationsHaveClientMethods(t *testing.T) {
 		t.Fatal(err)
 	}
 	var allowed []string
-	if json.Unmarshal(raw, &allowed) != nil || len(allowed) != 92 {
+	if json.Unmarshal(raw, &allowed) != nil || len(allowed) != 93 {
 		t.Fatal("invalid reviewed inventory")
 	}
 	c := testClient(t, func(http.ResponseWriter, *http.Request) { t.Fatal("unexpected network") })

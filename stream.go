@@ -228,6 +228,9 @@ type TurnResult struct {
 	Terminal         Event
 }
 type TurnOptions struct {
+	// Anonymize opts this turn into PII protection. Dictionary is an optional seed.
+	Anonymize      bool
+	Dictionary     PIIDictionary
 	Model          Optional[string]
 	StrictModel    bool
 	AttachmentIDs  []string
@@ -272,6 +275,12 @@ func (c *Client) RunTurn(ctx context.Context, chatID, message string, options Tu
 		return TurnResult{}, err
 	}
 	request := SendChatMessageParams{ChatID: chatID, Body: ChatMessageRequest{Message: message, Model: options.Model}}
+	if options.Anonymize {
+		request.Body.Anonymize = Present(true)
+	}
+	if options.Dictionary != nil {
+		request.Body.Dictionary = Present(options.Dictionary)
+	}
 	if options.StrictModel {
 		request.Body.StrictModel = Present(true)
 	}
@@ -333,7 +342,13 @@ func (c *Client) RunTurn(ctx context.Context, chatID, message string, options Tu
 				work.Add(1)
 				go func(e Event) {
 					defer work.Done()
-					if toolErr := options.Tools.Handle(toolCtx, e, chatID); toolErr != nil && toolCtx.Err() == nil && !errors.Is(toolErr, context.Canceled) {
+					var toolErr error
+					if options.Anonymize {
+						toolErr = options.Tools.HandleScoped(toolCtx, e, chatID, accepted.TurnID)
+					} else {
+						toolErr = options.Tools.Handle(toolCtx, e, chatID)
+					}
+					if toolErr != nil && toolCtx.Err() == nil && !errors.Is(toolErr, context.Canceled) {
 						select {
 						case toolErrors <- toolErr:
 						default:

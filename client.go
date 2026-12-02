@@ -348,6 +348,9 @@ func (c *Client) do(ctx context.Context, id string, params map[string]any, body 
 		if json.Unmarshal(data, &fields) != nil {
 			return nil, errors.New("envai: invalid message body")
 		}
+		if _, privacyErr := messagePrivacy(fields); privacyErr != nil {
+			return nil, privacyErr
+		}
 		if raw, exists := fields["model"]; exists {
 			var model string
 			if string(raw) == "null" || json.Unmarshal(raw, &model) != nil || model == "" || strings.TrimSpace(model) != model {
@@ -413,6 +416,9 @@ func (c *Client) do(ctx context.Context, id string, params map[string]any, body 
 		if op.Authenticated {
 			req.Header.Set("Authorization", "Bearer "+c.config.APIKey)
 		}
+		if op.ID == "recoverChatDictionary" {
+			req.Header.Set("Cache-Control", "no-store")
+		}
 		start := time.Now()
 		resp, err := c.http.Do(req)
 		status := 0
@@ -437,12 +443,23 @@ func (c *Client) do(ctx context.Context, id string, params map[string]any, body 
 			continue
 		}
 		if status < 200 || status >= 300 {
+			if op.ID == "recoverChatDictionary" && status == http.StatusNotFound {
+				versions := resp.Header.Values(ContractHeader)
+				if len(versions) != 0 && (len(versions) != 1 || versions[0] != "3") {
+					resp.Body.Close()
+					return nil, &CompatibilityError{Reason: "mismatched dictionary recovery response acknowledgment"}
+				}
+			}
 			apiErr := c.apiError(resp)
 			var api *APIError
-			if negotiated(op) && errors.As(apiErr, &api) && (status == 426 || (status == 400 && api.Code == "unsupported_contract_version") || (status == 404 && api.Code != "task_unknown" && atpOperation(op) && !c.config.LegacyReadOnly)) {
+			if negotiated(op) && errors.As(apiErr, &api) && (status == 426 || (status == 400 && api.Code == "unsupported_contract_version") || (status == 404 && api.Code != "task_unknown" && op.ID != "recoverChatDictionary" && atpOperation(op) && !c.config.LegacyReadOnly)) {
 				return nil, &CompatibilityError{Reason: "selected contract endpoint is unavailable or requires an upgrade", Cause: apiErr}
 			}
 			return nil, apiErr
+		}
+		if op.ID == "recoverChatDictionary" && status != http.StatusOK {
+			resp.Body.Close()
+			return nil, &ProtocolError{"invalid dictionary response status"}
 		}
 		if c.config.StrictValidation {
 			if err = validateStrictStatus(op, status); err != nil {
@@ -508,6 +525,9 @@ func (c *Client) call(ctx context.Context, id string, params map[string]any, bod
 	defer cancel()
 	resp, err := c.do(ctx, id, params, body, "application/json")
 	if err != nil {
+		if id == "recoverChatDictionary" {
+			return sanitizeDictionaryFailure(err)
+		}
 		return err
 	}
 	defer resp.Body.Close()
@@ -516,10 +536,29 @@ func (c *Client) call(ctx context.Context, id string, params map[string]any, bod
 	}
 	b, err := io.ReadAll(io.LimitReader(resp.Body, c.config.MaxResponseBytes+1))
 	if err != nil {
-		return transportFailure(id, err)
+		err = transportFailure(id, err)
+		if id == "recoverChatDictionary" {
+			return sanitizeDictionaryFailure(err)
+		}
+		return err
 	}
 	if int64(len(b)) > c.config.MaxResponseBytes {
 		return errors.New("envai: response exceeds configured limit")
+	}
+	if id == "sendChatMessage" && protectedMessage(body) {
+		if err = validateProtectedAcceptance(resp.StatusCode, b); err != nil {
+			return err
+		}
+	}
+	if id == "recoverChatDictionary" {
+		dictionary, ok := out.(*DictionaryRecoveryResponse)
+		if !ok || json.Unmarshal(b, dictionary) != nil {
+			return &ProtocolError{"invalid dictionary recovery response"}
+		}
+		if err = dictionary.checkScope(params); err != nil {
+			*dictionary = DictionaryRecoveryResponse{}
+		}
+		return err
 	}
 	if id == "getProjectLogs" {
 		b, err = normalizeProjectLogEntryMetadata(b)
