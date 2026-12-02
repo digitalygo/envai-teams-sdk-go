@@ -12,17 +12,17 @@ Requires Go 1.24 or newer. Use a supported, security-patched toolchain.
 mkdir envai-example
 cd envai-example
 go mod init example.com/envai-example
-go get github.com/digitalygo/envai-teams-sdk-go@v1.0.0-alpha.1
+go get github.com/digitalygo/envai-teams-sdk-go@v1.0.0-alpha.5
 ```
 
-[`v1.0.0-alpha.1`](https://github.com/digitalygo/envai-teams-sdk-go/releases/tag/v1.0.0-alpha.1) is a published prerelease available through the public Go module proxy. The explicit version opts into the alpha release; its APIs may change. Commit `go.mod` and `go.sum` and review upgrades deliberately. The module path is `github.com/digitalygo/envai-teams-sdk-go` and its package name is `envai`.
+[`v1.0.0-alpha.5`](https://github.com/digitalygo/envai-teams-sdk-go/releases/tag/v1.0.0-alpha.5) is a published prerelease available through the public Go module proxy. The explicit version opts into the alpha release; its APIs may change. Commit `go.mod` and `go.sum` and review upgrades deliberately. The module path is `github.com/digitalygo/envai-teams-sdk-go` and its package name is `envai`.
 
 For unreleased changes, use a reviewed commit SHA or `@alpha`; a branch/commit download resolves to a pseudo-version. Prefer the tagged version for repeatable application installs.
 
 To inspect and build all examples instead:
 
 ```sh
-git clone --branch v1.0.0-alpha.1 https://github.com/digitalygo/envai-teams-sdk-go.git
+git clone --branch v1.0.0-alpha.5 https://github.com/digitalygo/envai-teams-sdk-go.git
 cd envai-teams-sdk-go
 go test ./...
 go build ./examples/...
@@ -64,7 +64,7 @@ The default transport honors standard proxy environment variables. Review proxy 
 
 ## Project resources (unreleased)
 
-These methods exist on the `feature/user-company-projects` branch only and are not part of the published `v1.0.0-alpha.1`. To try them, depend on a reviewed commit SHA (`go get github.com/digitalygo/envai-teams-sdk-go@<sha>`). This guide makes no claim about a future tag or version. They require a server that implements the pinned canonical contract (`digitalygo/envai-teams` at `f970714c0a358ff94b14f15eabde197c55861e74`).
+These methods exist in the current source checkout and are not part of the published `v1.0.0-alpha.5`. To try them, depend on a reviewed commit SHA (`go get github.com/digitalygo/envai-teams-sdk-go@<sha>`). This guide makes no claim about a future tag or version. They require a server that implements the pinned canonical contract (`digitalygo/envai-teams` at `cc1ca7f7384bc7dd86f277d026e9c4f88386491b`).
 
 Before you start:
 

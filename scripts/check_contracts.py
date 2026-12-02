@@ -6,7 +6,7 @@ import re
 
 # Exact reviewed backend source pin; this does not imply a published release.
 EXPECTED_CONTRACT_REPOSITORY = 'digitalygo/envai-teams'
-EXPECTED_CONTRACT_COMMIT = 'f970714c0a358ff94b14f15eabde197c55861e74'
+EXPECTED_CONTRACT_COMMIT = 'cc1ca7f7384bc7dd86f277d026e9c4f88386491b'
 REQUIRED_OPERATIONS = {
     'deleteWorkspace', 'updateChat', 'deleteChat', 'listChatCrons', 'getChatCron',
     'updateChatCron', 'deleteChatCron', 'listProjectSkills', 'createProjectSkill',
@@ -45,7 +45,7 @@ def verify(root):
     else:
         assert re.fullmatch('[0-9a-f]{40}', EXPECTED_CONTRACT_COMMIT)
     assert provenance['protocol_version'] == 3 and provenance['operations'] == 92
-    assert provenance['server_operations'] == 146
+    assert provenance['server_operations'] == 147
     sources = provenance['sources']
     assert set(sources) == set(expected_paths), 'Incomplete source inventory'
     assert 'files' not in provenance, 'Sources and fixtures must be separated'
@@ -56,7 +56,7 @@ def verify(root):
         assert len(data) == entry['bytes'], name + ' byte count'
         assert hashlib.sha256(data).hexdigest() == entry['sha256'], name + ' SHA256'
         assert hashlib.sha1(b'blob ' + str(len(data)).encode() + b'\0' + data).hexdigest() == entry['git_blob_sha'], name + ' Git blob'
-    assert sources['openapi.yaml']['git_blob_sha'] == '388995332129814273560703eb16a36cb51e4d73'
+    assert sources['openapi.yaml']['git_blob_sha'] == '4f3466738d74c0f3bcd36940be37b92d51c3a647'
     # Original numeric v2 is immutable, independently of the new source pin.
     assert sources['events-v2.json']['git_blob_sha'] == '02b13b23cd06eacd81059d1ed99e0027769d75e4'
     fixtures = provenance['generated_fixtures']

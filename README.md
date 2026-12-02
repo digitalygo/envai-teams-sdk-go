@@ -4,12 +4,12 @@
 
 Typed Go client for the Envai Teams HTTP API and Agent Team Protocol (ATP v3, with strict historical v2 replay). Requires Go 1.24 or newer. Use a supported, security-patched Go release in production.
 
-The published **alpha prerelease** is [`v1.0.0-alpha.1`](https://github.com/digitalygo/envai-teams-sdk-go/releases/tag/v1.0.0-alpha.1). Pin this version for reproducible use. Prerelease APIs may change; review upgrades before production use.
+The published **alpha prerelease** is [`v1.0.0-alpha.5`](https://github.com/digitalygo/envai-teams-sdk-go/releases/tag/v1.0.0-alpha.5). Pin this version for reproducible use. Prerelease APIs may change; review upgrades before production use.
 
 Includes named, typed methods for the reviewed **92-operation subset** (89 callable operations plus 3 unsupported API-key stubs), **39 typed ATP events**, SSE streaming, turn helpers, and opt-in signed client tools. No local filesystem or shell handlers are installed.
 
 > [!note]
-> The 14 project-scoped operations described in [Project resources, deletion and observability](#project-resources-deletion-and-observability) are **unreleased**. They exist on the `feature/user-company-projects` branch only. The published `v1.0.0-alpha.1` does not contain them, and this documentation makes no claim about a future tag, publication or version. Select a reviewed commit SHA to use them.
+> The 14 project-scoped operations described in [Project resources, deletion and observability](#project-resources-deletion-and-observability) are **unreleased**. They exist in the current source checkout. The published `v1.0.0-alpha.5` does not contain them, and this documentation makes no claim about a future tag, publication or version. Select a reviewed commit SHA to use them.
 
 - [Getting started and configuration](https://github.com/digitalygo/envai-teams-sdk-go/blob/alpha/docs/getting-started.md)
 - [Definitions compiler, reconciliation and CLI](docs/definitions.md)
@@ -23,7 +23,7 @@ Includes named, typed methods for the reviewed **92-operation subset** (89 calla
 Install the published Go module inside your application module:
 
 ```sh
-go get github.com/digitalygo/envai-teams-sdk-go@v1.0.0-alpha.1
+go get github.com/digitalygo/envai-teams-sdk-go@v1.0.0-alpha.5
 ```
 
 The tagged module is available through the public Go module proxy. Commit `go.mod` and `go.sum` to preserve the selected version. For unreleased changes, explicitly select a reviewed commit SHA or the moving `alpha` branch instead. Configure `ENVAI_BASE_URL`, `ENVAI_API_KEY`, and an existing `ENVAI_TEAM_ID` before using the complete [quickstart](https://github.com/digitalygo/envai-teams-sdk-go/blob/alpha/examples/quickstart/main.go). It creates a workspace and chat and starts a billable turn. The following is a fragment inside a function with a `ctx`, an `envai` import, and an `os` import:
@@ -160,7 +160,7 @@ See [native background tasks](docs/background-tasks.md) for opt-in task sessions
 
 ## Project resources, deletion and observability
 
-Unreleased. Pinned canonical contract: `digitalygo/envai-teams` at `f970714c0a358ff94b14f15eabde197c55861e74`. Of the 146 server operations, the reviewed subset now has 92 (89 callable plus 3 API-key stubs). Fourteen operations are new relative to the previous subset:
+Unreleased. Pinned canonical contract: `digitalygo/envai-teams` at `cc1ca7f7384bc7dd86f277d026e9c4f88386491b`. Of the 147 server operations, the reviewed subset now has 92 (89 callable plus 3 API-key stubs). Fourteen operations are new relative to the previous subset:
 
 | Group | Methods | Count |
 | --- | --- | --- |
@@ -228,6 +228,6 @@ Workspaces, chats, agents and teams replace UserID ownership with ProjectID and 
 
 Tool registration is project-wide, not user-wide. Use ProjectTool methods and models. Deprecated UserTool aliases forward to project-scoped operations; they do not retain user-wide visibility. A project key selects its project, and any supplied project header must match it. Definition normalization ignores server-owned identity and audit metadata.
 
-The byte-exact server snapshot contains 146 operations. The explicit scripts/sdk-operations.json allowlist retains a reviewed 92-operation subset, not entire-server parity: 89 callable operations plus 3 discoverable API-key administration stubs. API-key list/create/delete fail locally before HTTP or capability discovery with ErrAPIKeyManagementUnsupported (errors.Is supported). The server requires a human session and CSRF for /api/v1/api-keys; use its authenticated application flow. This client never bypasses that boundary. Human financial and administration operations are not generated.
+The byte-exact server snapshot contains 147 operations. The explicit scripts/sdk-operations.json allowlist retains a reviewed 92-operation subset, not entire-server parity: 89 callable operations plus 3 discoverable API-key administration stubs. API-key list/create/delete fail locally before HTTP or capability discovery with ErrAPIKeyManagementUnsupported (errors.Is supported). The server requires a human session and CSRF for /api/v1/api-keys; use its authenticated application flow. This client never bypasses that boundary. Human financial and administration operations are not generated.
 
 Explicit historical legacy completion reads retain their frozen numeric/owner contract; current strict response validation still requires project ownership fields.
