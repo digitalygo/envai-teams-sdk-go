@@ -64,7 +64,7 @@ The default transport honors standard proxy environment variables. Review proxy 
 
 ## Project resources (unreleased)
 
-These methods exist in the current source checkout and are not part of the published `v1.0.0-alpha.5`. To try them, depend on a reviewed commit SHA (`go get github.com/digitalygo/envai-teams-sdk-go@<sha>`). This guide makes no claim about a future tag or version. They require a server that implements the pinned canonical contract (`digitalygo/envai-teams` at `cc1ca7f7384bc7dd86f277d026e9c4f88386491b`).
+These methods exist in the current source checkout and are not part of the published `v1.0.0-alpha.5`. To try them, depend on a reviewed commit SHA (`go get github.com/digitalygo/envai-teams-sdk-go@<sha>`). This guide makes no claim about a future tag or version. They require a server that implements the pinned canonical contract (`digitalygo/envai-teams` at `6b5c4f776d67b10b819a60c6295c6b5889017afb`).
 
 Before you start:
 

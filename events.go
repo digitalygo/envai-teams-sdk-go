@@ -68,8 +68,28 @@ func DecodeEvent(b []byte) (Event, error) {
 	if err := json.Unmarshal(b, &event); err != nil {
 		return Event{}, &ProtocolError{"invalid event envelope"}
 	}
+	if event.Type == "turn.anonymization.started" || event.Type == "turn.anonymization.finished" || event.Type == "turn.dictionary.delta" {
+		if event.V != 3 || !eventPayloadTurnMatches(event) {
+			return Event{}, &ProtocolError{"privacy event does not match its envelope"}
+		}
+	}
+	if event.Terminal() {
+		var privacy struct {
+			Anonymize bool `json:"anonymize"`
+		}
+		if json.Unmarshal(event.Data, &privacy) != nil || (privacy.Anonymize && !eventPayloadTurnMatches(event)) {
+			return Event{}, &ProtocolError{"terminal privacy event does not match its envelope"}
+		}
+	}
 	event.Raw = append(json.RawMessage(nil), b...)
 	return event, nil
+}
+
+func eventPayloadTurnMatches(event Event) bool {
+	var payload struct {
+		TurnID string `json:"turn_id"`
+	}
+	return event.TurnID != nil && json.Unmarshal(event.Data, &payload) == nil && payload.TurnID == *event.TurnID
 }
 
 type SSEDecoder struct {

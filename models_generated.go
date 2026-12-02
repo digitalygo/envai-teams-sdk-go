@@ -2765,6 +2765,8 @@ type ChatMessageRequest struct {
 	AttachmentIDs Optional[[]string]         `json:"attachment_ids,omitzero"`
 	Model         Optional[string]           `json:"model,omitzero"`
 	StrictModel   Optional[bool]             `json:"strict_model,omitzero"`
+	Anonymize     Optional[bool]             `json:"anonymize,omitzero"`
+	Dictionary    Optional[PIIDictionary]    `json:"dictionary,omitzero"`
 	Extra         map[string]json.RawMessage `json:"-"`
 }
 
@@ -2774,7 +2776,7 @@ func (v *ChatMessageRequest) UnmarshalJSON(b []byte) error {
 	if err := json.Unmarshal(b, &out); err != nil {
 		return err
 	}
-	extra, err := unknownFields(b, []string{"message", "attachment_ids", "model", "strict_model"})
+	extra, err := unknownFields(b, []string{"message", "attachment_ids", "model", "strict_model", "anonymize", "dictionary"})
 	if err != nil {
 		return err
 	}
@@ -2791,6 +2793,7 @@ type ChatMessageAccepted struct {
 	Status        string                     `json:"status"`
 	TurnID        string                     `json:"turn_id"`
 	AttachmentIDs Optional[[]string]         `json:"attachment_ids,omitzero"`
+	Anonymize     Optional[bool]             `json:"anonymize,omitzero"`
 	Extra         map[string]json.RawMessage `json:"-"`
 }
 
@@ -2800,7 +2803,7 @@ func (v *ChatMessageAccepted) UnmarshalJSON(b []byte) error {
 	if err := json.Unmarshal(b, &out); err != nil {
 		return err
 	}
-	extra, err := unknownFields(b, []string{"status", "turn_id", "attachment_ids"})
+	extra, err := unknownFields(b, []string{"status", "turn_id", "attachment_ids", "anonymize"})
 	if err != nil {
 		return err
 	}
@@ -2812,6 +2815,21 @@ func (v ChatMessageAccepted) MarshalJSON() ([]byte, error) {
 	type plain ChatMessageAccepted
 	return marshalUnknown(plain(v), v.Extra)
 }
+
+type ChatDictionaryResponse struct {
+	ChatID             string        `json:"chat_id"`
+	Dictionary         PIIDictionary `json:"dictionary"`
+	DictionaryRevision int64         `json:"dictionary_revision"`
+}
+
+type TurnDictionaryResponse struct {
+	ChatID             string        `json:"chat_id"`
+	TurnID             string        `json:"turn_id"`
+	DictionaryDelta    PIIDictionary `json:"dictionary_delta"`
+	DictionaryRevision int64         `json:"dictionary_revision"`
+}
+
+type PIIDictionary map[string]string
 
 type TurnAccepted struct {
 	TurnID string                     `json:"turn_id"`
@@ -2964,10 +2982,11 @@ func (v ChatForked) MarshalJSON() ([]byte, error) {
 }
 
 type OrchestratorContextItem struct {
-	Kind    string                     `json:"kind"`
-	TurnID  Optional[string]           `json:"turn_id,omitzero"`
-	Content string                     `json:"content"`
-	Extra   map[string]json.RawMessage `json:"-"`
+	Kind      string                                           `json:"kind"`
+	TurnID    Optional[string]                                 `json:"turn_id,omitzero"`
+	Content   string                                           `json:"content"`
+	ToolCalls Optional[[]OrchestratorContextItemToolCallsItem] `json:"tool_calls,omitzero"`
+	Extra     map[string]json.RawMessage                       `json:"-"`
 }
 
 func (v *OrchestratorContextItem) UnmarshalJSON(b []byte) error {
@@ -2976,7 +2995,7 @@ func (v *OrchestratorContextItem) UnmarshalJSON(b []byte) error {
 	if err := json.Unmarshal(b, &out); err != nil {
 		return err
 	}
-	extra, err := unknownFields(b, []string{"kind", "turn_id", "content"})
+	extra, err := unknownFields(b, []string{"kind", "turn_id", "content", "tool_calls"})
 	if err != nil {
 		return err
 	}
@@ -5705,6 +5724,12 @@ func (v *CompletionUsage) UnmarshalJSON(b []byte) error {
 func (v CompletionUsage) MarshalJSON() ([]byte, error) {
 	type plain CompletionUsage
 	return marshalUnknown(plain(v), v.Extra)
+}
+
+type OrchestratorContextItemToolCallsItem struct {
+	ID        string `json:"id"`
+	Name      string `json:"name"`
+	Arguments string `json:"arguments"`
 }
 
 type ChatAttachmentCollectionData struct {

@@ -2,6 +2,8 @@ package envai
 
 import "encoding/json"
 
+type ATPDictionary map[string]string
+
 type ATPAgent struct {
 	InstanceID string                     `json:"instance_id"`
 	Name       string                     `json:"name"`
@@ -78,37 +80,61 @@ type ATPTurnStarted struct {
 }
 
 type ATPTurnCompleted struct {
-	TurnID       string                    `json:"turn_id"`
-	Usage        ATPUsage                  `json:"usage"`
-	Cost         *float64                  `json:"cost"`
-	ChatUsage    ATPUsage                  `json:"chat_usage"`
-	ChatCost     *float64                  `json:"chat_cost"`
-	FinishReason string                    `json:"finish_reason"`
-	Billing      Optional[ATPBillingState] `json:"billing,omitzero"`
-	UsageCost    Optional[ATPUsageCost]    `json:"usage_cost,omitzero"`
+	TurnID             string                    `json:"turn_id"`
+	Usage              ATPUsage                  `json:"usage"`
+	Cost               *float64                  `json:"cost"`
+	ChatUsage          ATPUsage                  `json:"chat_usage"`
+	ChatCost           *float64                  `json:"chat_cost"`
+	FinishReason       string                    `json:"finish_reason"`
+	Anonymize          Optional[bool]            `json:"anonymize,omitzero"`
+	DictionaryRevision Optional[int64]           `json:"dictionary_revision,omitzero"`
+	DictionaryDelta    Optional[ATPDictionary]   `json:"dictionary_delta,omitzero"`
+	Billing            Optional[ATPBillingState] `json:"billing,omitzero"`
+	UsageCost          Optional[ATPUsageCost]    `json:"usage_cost,omitzero"`
 }
 
 type ATPTurnCancelled struct {
-	TurnID    string                    `json:"turn_id"`
-	Reason    string                    `json:"reason"`
-	Usage     ATPUsage                  `json:"usage"`
-	Cost      *float64                  `json:"cost"`
-	ChatUsage ATPUsage                  `json:"chat_usage"`
-	ChatCost  *float64                  `json:"chat_cost"`
-	Billing   Optional[ATPBillingState] `json:"billing,omitzero"`
-	UsageCost Optional[ATPUsageCost]    `json:"usage_cost,omitzero"`
+	TurnID             string                    `json:"turn_id"`
+	Reason             string                    `json:"reason"`
+	Anonymize          Optional[bool]            `json:"anonymize,omitzero"`
+	DictionaryRevision Optional[int64]           `json:"dictionary_revision,omitzero"`
+	DictionaryDelta    Optional[ATPDictionary]   `json:"dictionary_delta,omitzero"`
+	Usage              ATPUsage                  `json:"usage"`
+	Cost               *float64                  `json:"cost"`
+	ChatUsage          ATPUsage                  `json:"chat_usage"`
+	ChatCost           *float64                  `json:"chat_cost"`
+	Billing            Optional[ATPBillingState] `json:"billing,omitzero"`
+	UsageCost          Optional[ATPUsageCost]    `json:"usage_cost,omitzero"`
 }
 
 type ATPTurnFailed struct {
-	TurnID    string                    `json:"turn_id"`
-	Code      string                    `json:"code"`
-	Message   string                    `json:"message"`
-	Usage     ATPUsage                  `json:"usage"`
-	Cost      *float64                  `json:"cost"`
-	ChatUsage ATPUsage                  `json:"chat_usage"`
-	ChatCost  *float64                  `json:"chat_cost"`
-	Billing   Optional[ATPBillingState] `json:"billing,omitzero"`
-	UsageCost Optional[ATPUsageCost]    `json:"usage_cost,omitzero"`
+	TurnID             string                    `json:"turn_id"`
+	Code               string                    `json:"code"`
+	Message            string                    `json:"message"`
+	Anonymize          Optional[bool]            `json:"anonymize,omitzero"`
+	DictionaryRevision Optional[int64]           `json:"dictionary_revision,omitzero"`
+	DictionaryDelta    Optional[ATPDictionary]   `json:"dictionary_delta,omitzero"`
+	Usage              ATPUsage                  `json:"usage"`
+	Cost               *float64                  `json:"cost"`
+	ChatUsage          ATPUsage                  `json:"chat_usage"`
+	ChatCost           *float64                  `json:"chat_cost"`
+	Billing            Optional[ATPBillingState] `json:"billing,omitzero"`
+	UsageCost          Optional[ATPUsageCost]    `json:"usage_cost,omitzero"`
+}
+
+type ATPTurnAnonymizationStarted struct {
+	TurnID string `json:"turn_id"`
+}
+
+type ATPTurnAnonymizationFinished struct {
+	TurnID string `json:"turn_id"`
+	Status string `json:"status"`
+}
+
+type ATPTurnDictionaryDelta struct {
+	TurnID             string        `json:"turn_id"`
+	DictionaryDelta    ATPDictionary `json:"dictionary_delta"`
+	DictionaryRevision int64         `json:"dictionary_revision"`
 }
 
 type ATPTurnSteered struct {
@@ -596,9 +622,16 @@ type ATPBillingCreditExhausted struct {
 }
 
 type ATPAgentToolRequestSignature struct {
-	Alg string `json:"alg"`
-	Kid string `json:"kid"`
-	Sig string `json:"sig"`
+	Alg    string                                       `json:"alg"`
+	Kid    string                                       `json:"kid"`
+	Sig    string                                       `json:"sig"`
+	Scoped Optional[ATPAgentToolRequestSignatureScoped] `json:"scoped,omitzero"`
+}
+
+type ATPAgentToolRequestSignatureScoped struct {
+	Version int64  `json:"version"`
+	Kid     string `json:"kid"`
+	Sig     string `json:"sig"`
 }
 
 func (e Event) TypedPayload() (any, error) {
@@ -625,6 +658,18 @@ func (e Event) TypedPayload() (any, error) {
 		return value, err
 	case "turn.failed":
 		var value ATPTurnFailed
+		err := json.Unmarshal(e.Data, &value)
+		return value, err
+	case "turn.anonymization.started":
+		var value ATPTurnAnonymizationStarted
+		err := json.Unmarshal(e.Data, &value)
+		return value, err
+	case "turn.anonymization.finished":
+		var value ATPTurnAnonymizationFinished
+		err := json.Unmarshal(e.Data, &value)
+		return value, err
+	case "turn.dictionary.delta":
+		var value ATPTurnDictionaryDelta
 		err := json.Unmarshal(e.Data, &value)
 		return value, err
 	case "turn.steered":

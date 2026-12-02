@@ -6,12 +6,12 @@ import re
 
 # Exact reviewed backend source pin; this does not imply a published release.
 EXPECTED_CONTRACT_REPOSITORY = 'digitalygo/envai-teams'
-EXPECTED_CONTRACT_COMMIT = 'cc1ca7f7384bc7dd86f277d026e9c4f88386491b'
+EXPECTED_CONTRACT_COMMIT = '6b5c4f776d67b10b819a60c6295c6b5889017afb'
 REQUIRED_OPERATIONS = {
     'deleteWorkspace', 'updateChat', 'deleteChat', 'listChatCrons', 'getChatCron',
     'updateChatCron', 'deleteChatCron', 'listProjectSkills', 'createProjectSkill',
     'getProjectSkill', 'updateProjectSkill', 'deleteProjectSkill',
-    'getProjectUsage', 'getProjectLogs',
+    'getProjectUsage', 'getProjectLogs', 'recoverChatDictionary',
 }
 EXCLUDED_HUMAN_ADMIN_OPERATIONS = {
     'getAuthCsrf', 'registerUser', 'registerFromInvitation', 'login', 'forgotPassword',
@@ -44,8 +44,8 @@ def verify(root):
         assert provenance['status'] == 'working-tree snapshot awaiting guarded backend publication'
     else:
         assert re.fullmatch('[0-9a-f]{40}', EXPECTED_CONTRACT_COMMIT)
-    assert provenance['protocol_version'] == 3 and provenance['operations'] == 92
-    assert provenance['server_operations'] == 147
+    assert provenance['protocol_version'] == 3 and provenance['operations'] == 93
+    assert provenance['server_operations'] == 148
     sources = provenance['sources']
     assert set(sources) == set(expected_paths), 'Incomplete source inventory'
     assert 'files' not in provenance, 'Sources and fixtures must be separated'
@@ -56,7 +56,7 @@ def verify(root):
         assert len(data) == entry['bytes'], name + ' byte count'
         assert hashlib.sha256(data).hexdigest() == entry['sha256'], name + ' SHA256'
         assert hashlib.sha1(b'blob ' + str(len(data)).encode() + b'\0' + data).hexdigest() == entry['git_blob_sha'], name + ' Git blob'
-    assert sources['openapi.yaml']['git_blob_sha'] == '4f3466738d74c0f3bcd36940be37b92d51c3a647'
+    assert sources['openapi.yaml']['git_blob_sha'] == 'e3321fef3e8f3f38613b9be11b0bec13fd48e8e9'
     # Original numeric v2 is immutable, independently of the new source pin.
     assert sources['events-v2.json']['git_blob_sha'] == '02b13b23cd06eacd81059d1ed99e0027769d75e4'
     fixtures = provenance['generated_fixtures']
@@ -79,7 +79,7 @@ def verify(root):
     expected = json.loads((root / 'testdata/operations.json').read_text())
     allowed = set(json.loads((root / 'scripts/sdk-operations.json').read_text()))
     ids = {op['id'] for op in actual}
-    assert len(allowed) == 92 and len(actual) == 92 and len(expected) == 92
+    assert len(allowed) == 93 and len(actual) == 93 and len(expected) == 93
     assert ids == allowed and REQUIRED_OPERATIONS <= ids
     assert API_KEY_STUBS <= ids
     assert EXCLUDED_HUMAN_ADMIN_OPERATIONS.isdisjoint(ids)
@@ -90,4 +90,4 @@ def verify(root):
 
 if __name__ == '__main__':
     verify(pathlib.Path(__file__).resolve().parent.parent)
-    print('All 6 shared contracts, attributed fixtures and 92-operation inventory verified')
+    print('All 6 shared contracts, attributed fixtures and 93-operation inventory verified')

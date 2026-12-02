@@ -117,7 +117,7 @@ The 14 rows for `DeleteWorkspace`, `UpdateChat`, `DeleteChat`, the four chat cro
 
 ## Project resources, deletion and observability
 
-Unreleased; the published `v1.0.0-alpha.5` does not include these methods, and this page makes no claim about a future version. The canonical source is `digitalygo/envai-teams` at `cc1ca7f7384bc7dd86f277d026e9c4f88386491b` (147 server operations, 92 in the reviewed SDK subset, 89 callable, 3 API-key stubs). Project and workspace IDs are opaque; pass the values the server returned.
+Unreleased; the published `v1.0.0-alpha.5` does not include these methods, and this page makes no claim about a future version. The canonical source is `digitalygo/envai-teams` at `6b5c4f776d67b10b819a60c6295c6b5889017afb` (148 server operations, 93 in the reviewed SDK subset, 90 callable, 3 API-key stubs). Project and workspace IDs are opaque; pass the values the server returned.
 
 `X-Envai-Project-Id` is exposed as `XEnvaiProjectID Optional[string]` on cron, usage and log params. A project API key derives its project from the credential; a header that differs from it is rejected by the server with 403.
 
@@ -234,7 +234,7 @@ Every refusal is a generic `*APIError` with `Status`, `Type`, `Code`, `Message`,
 
 ### Unchanged boundaries
 
-- No new ATP event types: the 39 typed events are unchanged. `chat.cron.wakeup`, `chat.title.updated`, `billing.limit_reached` and `billing.credit_exhausted` were already typed. Billing events may have a null `turn_id` before admission or a real `turn_id` midturn; they are never terminal. A null cost on a terminal remains unknown, not zero.
+- The PII contract adds three typed ATP events (42 total). `chat.cron.wakeup`, `chat.title.updated`, `billing.limit_reached` and `billing.credit_exhausted` were already typed. Billing events may have a null `turn_id` before admission or a real `turn_id` midturn; they are never terminal. A null cost on a terminal remains unknown, not zero.
 - The v2 historical contract stays frozen, and native task behavior remains opt-in through `Config.NativeTasks`.
 - The SDK has no human administration or financial operations. `CreateAPIKey`, `ListAPIKeys` and `DeleteAPIKey` remain local stubs that return `ErrAPIKeyManagementUnsupported`.
 
@@ -256,6 +256,6 @@ Workspaces, chats, agents and teams replace UserID ownership with ProjectID and 
 
 Tool registration is project-wide, not user-wide. Use ProjectTool methods and models. Deprecated UserTool aliases forward to project-scoped operations; they do not retain user-wide visibility. A project key selects its project, and any supplied project header must match it. Definition normalization ignores server-owned identity and audit metadata.
 
-The byte-exact server snapshot contains 147 operations. The explicit scripts/sdk-operations.json allowlist retains a reviewed 92-operation subset, not entire-server parity: 89 callable operations plus 3 discoverable API-key administration stubs. API-key list/create/delete fail locally before HTTP or capability discovery with ErrAPIKeyManagementUnsupported (errors.Is supported). The server requires a human session and CSRF for /api/v1/api-keys; use its authenticated application flow. This client never bypasses that boundary. Human financial and administration operations are not generated.
+The byte-exact server snapshot contains 148 operations. The explicit scripts/sdk-operations.json allowlist retains a reviewed 93-operation subset, not entire-server parity: 90 callable operations plus 3 discoverable API-key administration stubs. API-key list/create/delete fail locally before HTTP or capability discovery with ErrAPIKeyManagementUnsupported (errors.Is supported). The server requires a human session and CSRF for /api/v1/api-keys; use its authenticated application flow. This client never bypasses that boundary. Human financial and administration operations are not generated.
 
 Explicit historical legacy completion reads retain their frozen numeric/owner contract; current strict response validation still requires project ownership fields.

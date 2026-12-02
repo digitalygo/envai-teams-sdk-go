@@ -18,10 +18,18 @@ import (
 	"github.com/santhosh-tekuri/jsonschema/v6"
 )
 
+// ScopedToolSignature is the ATP v3 foreground proof, bound to one chat and turn.
+type ScopedToolSignature struct {
+	Version int    `json:"version"`
+	Kid     string `json:"kid"`
+	Sig     string `json:"sig"`
+}
+
 type Signature struct {
-	Alg string `json:"alg"`
-	Kid string `json:"kid"`
-	Sig string `json:"sig"`
+	Alg    string               `json:"alg"`
+	Kid    string               `json:"kid"`
+	Sig    string               `json:"sig"`
+	Scoped *ScopedToolSignature `json:"scoped,omitempty"`
 }
 type ToolRequest struct {
 	CallID    string          `json:"call_id"`
@@ -125,6 +133,41 @@ func (v *Verifier) Verify(ctx context.Context, r ToolRequest) error {
 	if r.Kind != "client" || r.Signature.Alg != "EdDSA" || r.Signature.Kid == "" {
 		return &ProtocolError{"invalid client tool signature metadata"}
 	}
+	return v.verifyProof(ctx, r, r.Signature.Kid, r.Signature.Sig, "")
+}
+
+// VerifyScoped checks a foreground request against locally expected ATP v3
+// identities. It never uses the unscoped proof as a fallback.
+func (v *Verifier) VerifyScoped(ctx context.Context, event Event, chatID, turnID string) error {
+	if event.V != 3 || event.Type != "agent.tool.request" || event.taskID != "" ||
+		chatID == "" || turnID == "" || event.ChatID != chatID || event.TurnID == nil || *event.TurnID != turnID {
+		return &ProtocolError{"scoped tool request does not match the foreground context"}
+	}
+	wire, err := json.Marshal(event)
+	if err != nil {
+		return &ProtocolError{"invalid scoped tool event"}
+	}
+	validated, err := DecodeEvent(wire)
+	if err != nil {
+		return err
+	}
+	var request ToolRequest
+	if json.Unmarshal(validated.Data, &request) != nil {
+		return &ProtocolError{"invalid scoped tool request"}
+	}
+	return v.verifyScopedRequest(ctx, request, chatID, turnID)
+}
+
+func (v *Verifier) verifyScopedRequest(ctx context.Context, r ToolRequest, chatID, turnID string) error {
+	proof := r.Signature.Scoped
+	if r.Kind != "client" || proof == nil || proof.Version != 1 || proof.Kid == "" {
+		return &ProtocolError{"missing or invalid scoped tool signature"}
+	}
+	prefix := "envai-teams:client-tool:scope:v1\n" + chatID + "\n" + turnID + "\n"
+	return v.verifyProof(ctx, r, proof.Kid, proof.Sig, prefix)
+}
+
+func (v *Verifier) verifyProof(ctx context.Context, r ToolRequest, kid, signature, prefix string) error {
 	if !utf8.Valid(r.Args) || len(bytes.TrimSpace(r.Args)) == 0 || bytes.TrimSpace(r.Args)[0] != '{' {
 		return &ProtocolError{"tool arguments must be an object"}
 	}
@@ -132,11 +175,11 @@ func (v *Verifier) Verify(ctx context.Context, r ToolRequest) error {
 	if err != nil {
 		return &ProtocolError{"tool arguments cannot be canonicalized"}
 	}
-	sig, err := base64.RawURLEncoding.Strict().DecodeString(r.Signature.Sig)
+	sig, err := base64.RawURLEncoding.Strict().DecodeString(signature)
 	if err != nil || len(sig) != ed25519.SignatureSize {
 		return &ProtocolError{"invalid tool signature encoding"}
 	}
-	key, err := v.key(ctx, r.Signature.Kid)
+	key, err := v.key(ctx, kid)
 	if err != nil {
 		return err
 	}
@@ -144,7 +187,7 @@ func (v *Verifier) Verify(ctx context.Context, r ToolRequest) error {
 	if err != nil || len(pub) != ed25519.PublicKeySize || key.Kty != "OKP" || key.Crv != "Ed25519" || key.Use != "sig" || (key.Alg != "" && key.Alg != "EdDSA") {
 		return &ProtocolError{"invalid signing key"}
 	}
-	message := r.CallID + "\n" + r.ToolName + "\n" + string(canonical)
+	message := prefix + r.CallID + "\n" + r.ToolName + "\n" + string(canonical)
 	if !ed25519.Verify(pub, []byte(message), sig) {
 		return &ProtocolError{"client tool signature verification failed"}
 	}
@@ -279,7 +322,20 @@ func (r *ToolRunner) observeValidated(ctx context.Context, e Event) error {
 func (r *ToolRunner) Handle(ctx context.Context, event Event, chatID string) error {
 	return r.handle(ctx, event, chatID)
 }
+
+// HandleScoped verifies the foreground proof before any tool work is claimed.
+func (r *ToolRunner) HandleScoped(ctx context.Context, event Event, chatID, turnID string) error {
+	if event.V != 3 || event.taskID != "" || chatID == "" || turnID == "" || event.ChatID != chatID || event.TurnID == nil || *event.TurnID != turnID {
+		return &ProtocolError{"scoped tool request does not match the foreground context"}
+	}
+	return r.handleWithProof(ctx, event, chatID, turnID)
+}
+
 func (r *ToolRunner) handle(ctx context.Context, event Event, chatID string) error {
+	return r.handleWithProof(ctx, event, chatID, "")
+}
+
+func (r *ToolRunner) handleWithProof(ctx context.Context, event Event, chatID, scopedTurnID string) error {
 	admitted := time.Now()
 	if event.ChatID != chatID || event.Type != "agent.tool.request" || event.TurnID == nil {
 		return &ProtocolError{"tool request does not match execution context"}
@@ -302,7 +358,12 @@ func (r *ToolRunner) handle(ctx context.Context, event Event, chatID string) err
 	if err = json.Unmarshal(event.Data, &req); err != nil {
 		return err
 	}
-	if err = r.verifier.Verify(ctx, req); err != nil {
+	if scopedTurnID != "" {
+		err = r.verifier.verifyScopedRequest(ctx, req, chatID, scopedTurnID)
+	} else {
+		err = r.verifier.Verify(ctx, req)
+	}
+	if err != nil {
 		return err
 	}
 	req.Args, err = jsoncanonicalizer.Transform(req.Args)
