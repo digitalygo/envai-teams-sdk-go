@@ -4894,15 +4894,17 @@ func (v WebhookOk) MarshalJSON() ([]byte, error) {
 }
 
 type WorkspaceFile struct {
-	Path       string                         `json:"path"`
-	Name       string                         `json:"name"`
-	Type       string                         `json:"type"`
-	Size       int64                          `json:"size"`
-	ModifiedAt *string                        `json:"modified_at"`
-	MimeType   *string                        `json:"mime_type"`
-	Content    Optional[string]               `json:"content,omitzero"`
-	Entries    Optional[[]WorkspaceFileEntry] `json:"entries,omitzero"`
-	Extra      map[string]json.RawMessage     `json:"-"`
+	Path        string                              `json:"path"`
+	Name        string                              `json:"name"`
+	Type        string                              `json:"type"`
+	Size        int64                               `json:"size"`
+	ModifiedAt  *string                             `json:"modified_at"`
+	MimeType    *string                             `json:"mime_type"`
+	Content     Optional[string]                    `json:"content,omitzero"`
+	Entries     Optional[[]WorkspaceFileEntry]      `json:"entries,omitzero"`
+	WikiSources Optional[[]WorkspaceFileWikiSource] `json:"wiki_sources,omitzero"`
+	Wiki        Optional[WorkspaceFileWikiEntry]    `json:"wiki,omitzero"`
+	Extra       map[string]json.RawMessage          `json:"-"`
 }
 
 func (v *WorkspaceFile) UnmarshalJSON(b []byte) error {
@@ -4911,7 +4913,7 @@ func (v *WorkspaceFile) UnmarshalJSON(b []byte) error {
 	if err := json.Unmarshal(b, &out); err != nil {
 		return err
 	}
-	extra, err := unknownFields(b, []string{"path", "name", "type", "size", "modified_at", "mime_type", "content", "entries"})
+	extra, err := unknownFields(b, []string{"path", "name", "type", "size", "modified_at", "mime_type", "content", "entries", "wiki_sources", "wiki"})
 	if err != nil {
 		return err
 	}
@@ -4925,13 +4927,14 @@ func (v WorkspaceFile) MarshalJSON() ([]byte, error) {
 }
 
 type WorkspaceFileEntry struct {
-	Path       string                     `json:"path"`
-	Name       string                     `json:"name"`
-	Type       string                     `json:"type"`
-	Size       int64                      `json:"size"`
-	ModifiedAt *string                    `json:"modified_at"`
-	MimeType   *string                    `json:"mime_type"`
-	Extra      map[string]json.RawMessage `json:"-"`
+	Path       string                           `json:"path"`
+	Name       string                           `json:"name"`
+	Type       string                           `json:"type"`
+	Size       int64                            `json:"size"`
+	ModifiedAt *string                          `json:"modified_at"`
+	MimeType   *string                          `json:"mime_type"`
+	Wiki       Optional[WorkspaceFileWikiEntry] `json:"wiki,omitzero"`
+	Extra      map[string]json.RawMessage       `json:"-"`
 }
 
 func (v *WorkspaceFileEntry) UnmarshalJSON(b []byte) error {
@@ -4940,7 +4943,7 @@ func (v *WorkspaceFileEntry) UnmarshalJSON(b []byte) error {
 	if err := json.Unmarshal(b, &out); err != nil {
 		return err
 	}
-	extra, err := unknownFields(b, []string{"path", "name", "type", "size", "modified_at", "mime_type"})
+	extra, err := unknownFields(b, []string{"path", "name", "type", "size", "modified_at", "mime_type", "wiki"})
 	if err != nil {
 		return err
 	}
@@ -4951,6 +4954,37 @@ func (v *WorkspaceFileEntry) UnmarshalJSON(b []byte) error {
 func (v WorkspaceFileEntry) MarshalJSON() ([]byte, error) {
 	type plain WorkspaceFileEntry
 	return marshalUnknown(plain(v), v.Extra)
+}
+
+type WorkspaceFileWikiSource struct {
+	ID               string          `json:"id"`
+	FileID           string          `json:"file_id"`
+	Kind             string          `json:"kind"`
+	Name             string          `json:"name"`
+	OriginalName     string          `json:"original_name"`
+	Path             *string         `json:"path"`
+	CanonicalRawPath *string         `json:"canonical_raw_path"`
+	MimeType         string          `json:"mime_type"`
+	ByteSize         int64           `json:"byte_size"`
+	Lifecycle        string          `json:"lifecycle"`
+	Status           string          `json:"status"`
+	SourceRevision   int64           `json:"source_revision"`
+	Revision         int64           `json:"revision"`
+	Conversion       ConversionState `json:"conversion"`
+	Indexing         IndexingState   `json:"indexing"`
+	ErrorCode        *string         `json:"error_code"`
+	Recoverable      bool            `json:"recoverable"`
+	CreatedAt        *string         `json:"created_at"`
+	UpdatedAt        *string         `json:"updated_at"`
+}
+
+type WorkspaceFileWikiEntry struct {
+	Kind      string           `json:"kind"`
+	ID        string           `json:"id"`
+	Revision  int64            `json:"revision"`
+	Status    string           `json:"status"`
+	CreatedAt Optional[string] `json:"created_at,omitzero"`
+	UpdatedAt Optional[string] `json:"updated_at,omitzero"`
 }
 
 type WorkspaceFileResource struct {

@@ -200,10 +200,13 @@ type ATPAgentEscalationResult struct {
 }
 
 type ATPAgentArtifact struct {
-	ArtifactID string `json:"artifact_id"`
-	Name       string `json:"name"`
-	MediaType  string `json:"media_type"`
-	Size       int64  `json:"size"`
+	ArtifactID   string           `json:"artifact_id"`
+	Path         Optional[string] `json:"path,omitzero"`
+	GenerationID Optional[string] `json:"generation_id,omitzero"`
+	ExpiresAt    Optional[string] `json:"expires_at,omitzero"`
+	Name         string           `json:"name"`
+	MediaType    string           `json:"media_type"`
+	Size         int64            `json:"size"`
 }
 
 type ATPAgentContextCompacting struct {

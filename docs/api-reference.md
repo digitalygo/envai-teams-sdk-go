@@ -103,7 +103,7 @@ Paths below are relative to your `/api/v1` base URL, except `GetJWKS`, which use
 | `GetProjectUsage` | `GetProjectUsageParams` | `(UsageReportCollection, error)` | GET `/projects/{project_id}/usage` | Yes |
 | `GetProjectLogs` | `GetProjectLogsParams` | `(json.RawMessage, error)` | GET `/projects/{project_id}/logs` | Yes |
 
-The 14 rows for `DeleteWorkspace`, `UpdateChat`, `DeleteChat`, the four chat cron methods, the five project skill methods, `GetProjectUsage` and `GetProjectLogs` are unreleased on `feature/user-company-projects`; see [Project resources, deletion and observability](#project-resources-deletion-and-observability). Native background task methods (`DeliverWorkflowResult`, `DelegateToTeam`, `GetDetachedTask`, `CancelDetachedTask`, `ClassifyPhase`, `ClassifyChoice`, `StartIndependentJob`) and chat attachment methods are also unreleased surfaces, documented in [native background tasks](background-tasks.md), [independent jobs](independent-jobs.md), and [chat attachments](chat-attachments.md). Typed helpers that wrap `GetProjectLogs` and numeric page iterators are listed under project resources, outside this operation table.
+The 14 rows for `DeleteWorkspace`, `UpdateChat`, `DeleteChat`, the four chat cron methods, the five project skill methods, `GetProjectUsage` and `GetProjectLogs` are unreleased; see [Project resources, deletion and observability](#project-resources-deletion-and-observability). Native background task methods (`DeliverWorkflowResult`, `DelegateToTeam`, `GetDetachedTask`, `CancelDetachedTask`, `ClassifyPhase`, `ClassifyChoice`, `StartIndependentJob`) and chat attachment methods are also unreleased surfaces, documented in [native background tasks](background-tasks.md), [independent jobs](independent-jobs.md), and [chat attachments](chat-attachments.md). Typed helpers that wrap `GetProjectLogs` and numeric page iterators are listed under project resources, outside this operation table.
 
 ## Models, optional fields, and collections
 
@@ -117,7 +117,7 @@ The 14 rows for `DeleteWorkspace`, `UpdateChat`, `DeleteChat`, the four chat cro
 
 ## Project resources, deletion and observability
 
-Unreleased on `feature/user-company-projects`; the published `v1.0.0-alpha.1` does not include these methods, and this page makes no claim about a future version. The canonical source is `digitalygo/envai-teams` at `f970714c0a358ff94b14f15eabde197c55861e74` (146 server operations, 92 in the reviewed SDK subset, 89 callable, 3 API-key stubs). Project and workspace IDs are opaque; pass the values the server returned.
+Unreleased; the published `v1.0.0-alpha.5` does not include these methods, and this page makes no claim about a future version. The canonical source is `digitalygo/envai-teams` at `cc1ca7f7384bc7dd86f277d026e9c4f88386491b` (147 server operations, 92 in the reviewed SDK subset, 89 callable, 3 API-key stubs). Project and workspace IDs are opaque; pass the values the server returned.
 
 `X-Envai-Project-Id` is exposed as `XEnvaiProjectID Optional[string]` on cron, usage and log params. A project API key derives its project from the credential; a header that differs from it is rejected by the server with 403.
 
@@ -256,6 +256,6 @@ Workspaces, chats, agents and teams replace UserID ownership with ProjectID and 
 
 Tool registration is project-wide, not user-wide. Use ProjectTool methods and models. Deprecated UserTool aliases forward to project-scoped operations; they do not retain user-wide visibility. A project key selects its project, and any supplied project header must match it. Definition normalization ignores server-owned identity and audit metadata.
 
-The byte-exact server snapshot contains 146 operations. The explicit scripts/sdk-operations.json allowlist retains a reviewed 92-operation subset, not entire-server parity: 89 callable operations plus 3 discoverable API-key administration stubs. API-key list/create/delete fail locally before HTTP or capability discovery with ErrAPIKeyManagementUnsupported (errors.Is supported). The server requires a human session and CSRF for /api/v1/api-keys; use its authenticated application flow. This client never bypasses that boundary. Human financial and administration operations are not generated.
+The byte-exact server snapshot contains 147 operations. The explicit scripts/sdk-operations.json allowlist retains a reviewed 92-operation subset, not entire-server parity: 89 callable operations plus 3 discoverable API-key administration stubs. API-key list/create/delete fail locally before HTTP or capability discovery with ErrAPIKeyManagementUnsupported (errors.Is supported). The server requires a human session and CSRF for /api/v1/api-keys; use its authenticated application flow. This client never bypasses that boundary. Human financial and administration operations are not generated.
 
 Explicit historical legacy completion reads retain their frozen numeric/owner contract; current strict response validation still requires project ownership fields.

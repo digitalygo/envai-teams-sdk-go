@@ -173,6 +173,11 @@ for case in cases:
  if case['id'] in wiki_fixtures:
   case['response']={'data':json.loads((root/'testdata/wiki'/ (wiki_fixtures[case['id']]+'.json')).read_text())['data']}
  if case['id'] in {'uploadChatAttachment','getChatAttachment','retryChatAttachment','deleteChatAttachment'}:case['response']={'data':json.loads((root/'testdata/chat-attachments/ready.json').read_text())['data']}
+ if case['id'] in {'indexWorkspaceFiles','createWorkspaceFile','updateWorkspaceFile'}:
+  wiki=case.get('response',{}).get('data',{}).get('wiki')
+  if wiki:
+   for key in ('created_at','updated_at'):
+    wiki[key]='2026-12-01T10:00:00Z'
  if case['id']=='listChatAttachments':case['response']={'data':{'attachments':[json.loads((root/'testdata/chat-attachments/ready.json').read_text())['data']]}}
  if case['id'].startswith('createWiki'):case['body']={'webhook_url':'https://receiver.example/wiki'}
  if case['id']=='getWikiCategoryIndex':case['parameters'].pop('All',None)
