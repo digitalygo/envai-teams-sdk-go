@@ -26,7 +26,7 @@ jobs:
       ENVAI_TEST_POSTGRES_DSN: postgres://envai:envai-test-only@localhost:5432/envai_sdk_test?sslmode=disable
     strategy:
       matrix:
-        go: ['1.24.x', '1.26.x', '1.27.x']
+        go: ['1.25.x', '1.26.x', '1.27.x']
     steps:
       - uses: actions/checkout@v4
         with:

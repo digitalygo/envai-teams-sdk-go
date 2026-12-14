@@ -3,7 +3,7 @@
 
 > Contract 3 migration: ATP and Wiki/source requests now negotiate version 3 automatically. Cost fields are nullable pointers; old-server mutations fail closed. See [migration](docs/contract3-migration.md) and [Wiki lifecycle and durable webhooks](docs/wiki.md).
 
-Typed Go client for the Envai Teams HTTP API and Agent Team Protocol (ATP v3, with strict historical v2 replay). Requires Go 1.24 or newer. Use a supported, security-patched Go release in production.
+Typed Go client for the Envai Teams HTTP API and Agent Team Protocol (ATP v3, with strict historical v2 replay). Requires Go 1.25 or newer. Use a supported, security-patched Go release in production.
 
 The published **alpha prerelease** is [`v1.0.0-alpha.5`](https://github.com/digitalygo/envai-teams-sdk-go/releases/tag/v1.0.0-alpha.5). Pin this version for reproducible use. Prerelease APIs may change; review upgrades before production use.
 
@@ -161,7 +161,7 @@ See [native background tasks](docs/background-tasks.md) for opt-in task sessions
 
 ## Project resources, deletion and observability
 
-Unreleased. Pinned canonical contract: `digitalygo/envai-teams` at `6b5c4f776d67b10b819a60c6295c6b5889017afb`. Of the 148 server operations, the reviewed subset now has 93 (90 callable plus 3 API-key stubs), including dictionary recovery. Fourteen operations are new relative to the previous subset:
+Unreleased. Pinned canonical contract: `digitalygo/envai-teams` at `942e61b745914617d2c146ace2a4b311850729f7`. Of the 148 server operations, the reviewed subset now has 93 (90 callable plus 3 API-key stubs), including dictionary recovery. Fourteen operations are new relative to the previous subset:
 
 | Group | Methods | Count |
 | --- | --- | --- |

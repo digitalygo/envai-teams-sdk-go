@@ -25,6 +25,23 @@ result, err := client.RunTurn(ctx, chatID, "Summarize the invoice.", envai.TurnO
 
 Low-level named methods include `UploadChatAttachment`, `ListChatAttachments`, `GetChatAttachment`, `RetryChatAttachment`, `DeleteChatAttachment`, and `DownloadChatAttachment`. `SendChatMessageParams.IdempotencyKey` and `ChatMessageRequest.AttachmentIDs` use `envai.Present(...)`. Context cancellation and polling deadlines are propagated. Files stream from disk without buffering the full upload.
 
+## Upload mode
+
+The multipart `mode` field is optional and typed as `envai.AttachmentMode`. Omitting it keeps the implicit `native` default and sends no `mode` part at all, so existing callers are unchanged. The deprecated `protected_text` mode accepts digital PDFs only and marks the attachment so it is never projected into turn input as native content. A mode outside the contract enum is refused before any request.
+
+```go
+upload := envai.AttachmentUpload{File: envai.MultipartPart{Name: "file", Filename: "invoice.pdf", ContentType: "application/pdf", Reader: file, Size: size}, Mode: envai.Present(envai.AttachmentModeProtectedText)}
+parts, err := upload.Parts()
+attachment, err := client.UploadChatAttachment(ctx, envai.UploadChatAttachmentParams{WorkspaceID: workspaceID, ChatID: chatID, IdempotencyKey: "upload-invoice-1", Body: parts})
+attachment, err = client.UploadAttachmentFileWithMode(ctx, workspaceID, chatID, "invoice.pdf", "upload-invoice-1", "application/pdf", envai.Present(envai.AttachmentModeProtectedText))
+```
+
+The response `mode` is optional and typed: it is present only for a protected-text PDF, where the `completed` conversion status means bounded local PDF validation and never OCR or analysis. `UploadAttachmentFile` keeps its implicit default.
+
+OCR and direct text are not upload modes. They are server capabilities of the protected turn (`chat_attachment_ocr_pii`, `chat_attachment_direct_text_pii`), next to `chat_attachment_protected_text`. A turn that carries a protected attachment requires `anonymize: true`, and the server rejects the turn otherwise.
+
+A protected turn with `attachment_ids` is only sent when the advertisement carries `chat_attachments`, `pii_anonymization` and at least one explicit protected attachment resolver. Without one the SDK refuses the turn locally with `*envai.CompatibilityError` and sends no message at all: a protected turn is never downgraded to a plain request. An accepted protected turn must still confirm `anonymize: true` and echo the exact attachment IDs, otherwise the outcome stays uncertain and is never retried.
+
 See the matching backend [attachment guide](https://github.com/digitalygo/envai-teams/blob/7192fc05ebec817bddc705186c8f195cc0dc5ec5/docs/guides/chat-attachments.md) for limits, operator settings, and retention. Publishing this SDK does not deploy the backend.
 
 With a stable message key, turn helpers retain the initial replay until the acknowledgment identifies the accepted turn. A previously completed turn can therefore finish from retained events without another inference call. The pre-send replay buffer is limited to 16 MiB; exceeding it fails before submitting the message. Resume a known turn with its event cursor when the retained stream is larger or a replay gap is reported.

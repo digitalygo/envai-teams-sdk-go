@@ -235,6 +235,12 @@ type ATPAgentArtifact struct {
 	Size         int64            `json:"size"`
 }
 
+type ATPAgentArtifactMutation struct {
+	ArtifactID string `json:"artifact_id"`
+	Path       string `json:"path"`
+	Operation  string `json:"operation"`
+}
+
 type ATPAgentContextCompacting struct {
 	TurnID          Optional[string]  `json:"turn_id,omitzero"`
 	Reason          Optional[string]  `json:"reason,omitzero"`
@@ -734,6 +740,10 @@ func (e Event) TypedPayload() (any, error) {
 		return value, err
 	case "agent.artifact":
 		var value ATPAgentArtifact
+		err := json.Unmarshal(e.Data, &value)
+		return value, err
+	case "agent.artifact.mutation":
+		var value ATPAgentArtifactMutation
 		err := json.Unmarshal(e.Data, &value)
 		return value, err
 	case "agent.context.compacting":

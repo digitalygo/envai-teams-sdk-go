@@ -117,15 +117,41 @@ func validateWikiSourceParts(body any) error {
 }
 func validateChatAttachmentParts(body any) error {
 	parts, ok := body.([]MultipartPart)
-	if !ok || len(parts) != 1 || parts[0].Name != "file" || parts[0].Filename == "" {
+	if !ok {
 		return errors.New("envai: exactly one named source file is required")
 	}
-	size, err := multipartPartSize(parts[0])
-	if err != nil {
-		return err
+	files, modes := 0, 0
+	for _, part := range parts {
+		switch part.Name {
+		case "file":
+			files++
+			if part.Filename == "" {
+				return errors.New("envai: exactly one named source file is required")
+			}
+			size, err := multipartPartSize(part)
+			if err != nil {
+				return err
+			}
+			if size > MaxWikiSourceBytes {
+				return errors.New("envai: invalid source byte size")
+			}
+		case "mode":
+			// The optional typed upload mode; omitting it keeps the native default.
+			modes++
+			if modes > 1 || part.Filename != "" || part.Reader != nil {
+				return errors.New("envai: invalid attachment mode field")
+			}
+			switch AttachmentMode(part.Data) {
+			case AttachmentModeNative, AttachmentModeProtectedText:
+			default:
+				return errors.New("envai: attachment mode must be native or protected_text")
+			}
+		default:
+			return errors.New("envai: unexpected multipart field")
+		}
 	}
-	if size > MaxWikiSourceBytes {
-		return errors.New("envai: invalid source byte size")
+	if files != 1 {
+		return errors.New("envai: exactly one named source file is required")
 	}
 	return nil
 }

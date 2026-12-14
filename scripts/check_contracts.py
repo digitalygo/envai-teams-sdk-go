@@ -6,7 +6,7 @@ import re
 
 # Exact reviewed backend source pin; this does not imply a published release.
 EXPECTED_CONTRACT_REPOSITORY = 'digitalygo/envai-teams'
-EXPECTED_CONTRACT_COMMIT = '6b5c4f776d67b10b819a60c6295c6b5889017afb'
+EXPECTED_CONTRACT_COMMIT = '942e61b745914617d2c146ace2a4b311850729f7'
 REQUIRED_OPERATIONS = {
     'deleteWorkspace', 'updateChat', 'deleteChat', 'listChatCrons', 'getChatCron',
     'updateChatCron', 'deleteChatCron', 'listProjectSkills', 'createProjectSkill',
@@ -56,7 +56,7 @@ def verify(root):
         assert len(data) == entry['bytes'], name + ' byte count'
         assert hashlib.sha256(data).hexdigest() == entry['sha256'], name + ' SHA256'
         assert hashlib.sha1(b'blob ' + str(len(data)).encode() + b'\0' + data).hexdigest() == entry['git_blob_sha'], name + ' Git blob'
-    assert sources['openapi.yaml']['git_blob_sha'] == 'e3321fef3e8f3f38613b9be11b0bec13fd48e8e9'
+    assert sources['openapi.yaml']['git_blob_sha'] == 'cd727db3278763f604dd5b485c388136c639c3a5'
     # Original numeric v2 is immutable, independently of the new source pin.
     assert sources['events-v2.json']['git_blob_sha'] == '02b13b23cd06eacd81059d1ed99e0027769d75e4'
     fixtures = provenance['generated_fixtures']

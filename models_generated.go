@@ -2299,14 +2299,16 @@ func (v InternalDispatchResponse) MarshalJSON() ([]byte, error) {
 }
 
 type InternalAttachmentResolveRequest struct {
-	ProjectID      string                     `json:"project_id"`
-	APIKeyID       string                     `json:"api_key_id"`
-	WorkspaceID    string                     `json:"workspace_id"`
-	ChatID         string                     `json:"chat_id"`
-	Message        string                     `json:"message"`
-	IdempotencyKey string                     `json:"idempotency_key"`
-	AttachmentIDs  []string                   `json:"attachment_ids"`
-	Extra          map[string]json.RawMessage `json:"-"`
+	ProjectID           string                     `json:"project_id"`
+	APIKeyID            string                     `json:"api_key_id"`
+	WorkspaceID         string                     `json:"workspace_id"`
+	ChatID              string                     `json:"chat_id"`
+	Message             Optional[string]           `json:"message,omitzero"`
+	IdempotencyKey      Optional[string]           `json:"idempotency_key,omitzero"`
+	AttachmentIDs       Optional[[]string]         `json:"attachment_ids,omitzero"`
+	DirectTextSupported Optional[bool]             `json:"direct_text_supported,omitzero"`
+	Content             Optional[json.RawMessage]  `json:"content,omitzero"`
+	Extra               map[string]json.RawMessage `json:"-"`
 }
 
 func (v *InternalAttachmentResolveRequest) UnmarshalJSON(b []byte) error {
@@ -2315,7 +2317,7 @@ func (v *InternalAttachmentResolveRequest) UnmarshalJSON(b []byte) error {
 	if err := json.Unmarshal(b, &out); err != nil {
 		return err
 	}
-	extra, err := unknownFields(b, []string{"project_id", "api_key_id", "workspace_id", "chat_id", "message", "idempotency_key", "attachment_ids"})
+	extra, err := unknownFields(b, []string{"project_id", "api_key_id", "workspace_id", "chat_id", "message", "idempotency_key", "attachment_ids", "direct_text_supported", "content"})
 	if err != nil {
 		return err
 	}
@@ -2328,38 +2330,90 @@ func (v InternalAttachmentResolveRequest) MarshalJSON() ([]byte, error) {
 	return marshalUnknown(plain(v), v.Extra)
 }
 
-type InternalAttachmentResolveResource struct {
-	Data  InternalAttachmentResolveResourceData `json:"data"`
-	Extra map[string]json.RawMessage            `json:"-"`
+type InternalAttachmentOcrPollRequest struct {
+	InputID      string `json:"input_id"`
+	AttachmentID string `json:"attachment_id"`
+	Revision     int64  `json:"revision"`
+	Sha256       string `json:"sha256"`
+	Bytes        int64  `json:"bytes"`
+	Purpose      string `json:"purpose"`
+	TurnID       string `json:"turn_id"`
+	ClaimToken   string `json:"claim_token"`
+	Fence        int64  `json:"fence"`
 }
 
-func (v *InternalAttachmentResolveResource) UnmarshalJSON(b []byte) error {
-	type plain InternalAttachmentResolveResource
+type InternalAttachmentResolveResource struct {
+	Data json.RawMessage `json:"data"`
+}
+
+type InternalAttachmentResolveLegacyData struct {
+	ProjectID     Optional[string]                       `json:"project_id,omitzero"`
+	APIKeyID      Optional[string]                       `json:"api_key_id,omitzero"`
+	InputID       Optional[string]                       `json:"input_id,omitzero"`
+	TurnID        Optional[string]                       `json:"turn_id,omitzero"`
+	Message       Optional[string]                       `json:"message,omitzero"`
+	PreparedInput Optional[string]                       `json:"prepared_input,omitzero"`
+	Anonymize     Optional[bool]                         `json:"anonymize,omitzero"`
+	NativeTasks   Optional[bool]                         `json:"native_tasks,omitzero"`
+	StrictModel   Optional[bool]                         `json:"strict_model,omitzero"`
+	Model         Optional[string]                       `json:"model,omitzero"`
+	Mode          Optional[string]                       `json:"mode,omitzero"`
+	Manifest      Optional[[]InternalAttachmentManifest] `json:"manifest,omitzero"`
+	Accepted      Optional[bool]                         `json:"accepted,omitzero"`
+	AttachmentID  Optional[string]                       `json:"attachment_id,omitzero"`
+	OriginalName  Optional[string]                       `json:"original_name,omitzero"`
+	MimeType      Optional[string]                       `json:"mime_type,omitzero"`
+	Revision      Optional[int64]                        `json:"revision,omitzero"`
+	Sha256        Optional[string]                       `json:"sha256,omitzero"`
+	Bytes         Optional[int64]                        `json:"bytes,omitzero"`
+	DataBase64    Optional[string]                       `json:"data_base64,omitzero"`
+}
+
+type InternalAttachmentOcrPollData struct {
+	Status       string           `json:"status"`
+	InputID      string           `json:"input_id"`
+	AttachmentID string           `json:"attachment_id"`
+	Revision     int64            `json:"revision"`
+	Sha256       string           `json:"sha256"`
+	Bytes        int64            `json:"bytes"`
+	TurnID       string           `json:"turn_id"`
+	Text         Optional[string] `json:"text,omitzero"`
+}
+
+type InternalAttachmentResolveError struct {
+	ErrorEnvelope InternalAttachmentResolveErrorErrorEnvelope `json:"error"`
+	Extra         map[string]json.RawMessage                  `json:"-"`
+}
+
+func (v *InternalAttachmentResolveError) UnmarshalJSON(b []byte) error {
+	type plain InternalAttachmentResolveError
 	var out plain
 	if err := json.Unmarshal(b, &out); err != nil {
 		return err
 	}
-	extra, err := unknownFields(b, []string{"data"})
+	extra, err := unknownFields(b, []string{"error"})
 	if err != nil {
 		return err
 	}
 	out.Extra = extra
-	*v = InternalAttachmentResolveResource(out)
+	*v = InternalAttachmentResolveError(out)
 	return nil
 }
-func (v InternalAttachmentResolveResource) MarshalJSON() ([]byte, error) {
-	type plain InternalAttachmentResolveResource
+func (v InternalAttachmentResolveError) MarshalJSON() ([]byte, error) {
+	type plain InternalAttachmentResolveError
 	return marshalUnknown(plain(v), v.Extra)
 }
 
 type InternalAttachmentManifest struct {
-	AttachmentID string                     `json:"attachment_id"`
-	OriginalName string                     `json:"original_name"`
-	Revision     int64                      `json:"revision"`
-	Sha256       string                     `json:"sha256"`
-	Bytes        int64                      `json:"bytes"`
-	Conversion   AttachmentConversion       `json:"conversion"`
-	Extra        map[string]json.RawMessage `json:"-"`
+	AttachmentID string                               `json:"attachment_id"`
+	OriginalName string                               `json:"original_name"`
+	Revision     int64                                `json:"revision"`
+	Sha256       string                               `json:"sha256"`
+	Bytes        int64                                `json:"bytes"`
+	MimeType     Optional[string]                     `json:"mime_type,omitzero"`
+	Mode         Optional[string]                     `json:"mode,omitzero"`
+	Conversion   InternalAttachmentManifestConversion `json:"conversion"`
+	Extra        map[string]json.RawMessage           `json:"-"`
 }
 
 func (v *InternalAttachmentManifest) UnmarshalJSON(b []byte) error {
@@ -2368,7 +2422,7 @@ func (v *InternalAttachmentManifest) UnmarshalJSON(b []byte) error {
 	if err := json.Unmarshal(b, &out); err != nil {
 		return err
 	}
-	extra, err := unknownFields(b, []string{"attachment_id", "original_name", "revision", "sha256", "bytes", "conversion"})
+	extra, err := unknownFields(b, []string{"attachment_id", "original_name", "revision", "sha256", "bytes", "mime_type", "mode", "conversion"})
 	if err != nil {
 		return err
 	}
@@ -2683,6 +2737,7 @@ type ChatAttachment struct {
 	ExpiresAt    string                     `json:"expires_at"`
 	AttachedAt   *string                    `json:"attached_at"`
 	UsageCost    UsageCost                  `json:"usage_cost"`
+	Mode         Optional[AttachmentMode]   `json:"mode,omitzero"`
 	Extra        map[string]json.RawMessage `json:"-"`
 }
 
@@ -2691,12 +2746,12 @@ func (v *ChatAttachment) UnmarshalJSON(b []byte) error {
 		return err
 	}
 	type plain ChatAttachment
-	var out plain
-	if err := json.Unmarshal(b, &out); err != nil {
+	body, extra, err := exactCanonicalFields(b, []string{"attachment_id", "workspace_id", "chat_id", "original_name", "mime_type", "byte_size", "lifecycle", "revision", "conversion", "derived", "expires_at", "attached_at", "usage_cost", "mode"})
+	if err != nil {
 		return err
 	}
-	extra, err := unknownFields(b, []string{"attachment_id", "workspace_id", "chat_id", "original_name", "mime_type", "byte_size", "lifecycle", "revision", "conversion", "derived", "expires_at", "attached_at", "usage_cost"})
-	if err != nil {
+	var out plain
+	if err := json.Unmarshal(body, &out); err != nil {
 		return err
 	}
 	out.Extra = extra
@@ -2757,7 +2812,8 @@ func (v ChatAttachmentCollection) MarshalJSON() ([]byte, error) {
 }
 
 type ChatAttachmentUploadRequest struct {
-	File string `json:"file"`
+	File string                   `json:"file"`
+	Mode Optional[AttachmentMode] `json:"mode,omitzero"`
 }
 
 type ChatMessageRequest struct {
@@ -2799,12 +2855,12 @@ type ChatMessageAccepted struct {
 
 func (v *ChatMessageAccepted) UnmarshalJSON(b []byte) error {
 	type plain ChatMessageAccepted
-	var out plain
-	if err := json.Unmarshal(b, &out); err != nil {
+	body, extra, err := exactCanonicalFields(b, []string{"status", "turn_id", "attachment_ids", "anonymize"})
+	if err != nil {
 		return err
 	}
-	extra, err := unknownFields(b, []string{"status", "turn_id", "attachment_ids", "anonymize"})
-	if err != nil {
+	var out plain
+	if err := json.Unmarshal(body, &out); err != nil {
 		return err
 	}
 	out.Extra = extra
@@ -5810,34 +5866,53 @@ type InternalBillingAdmissionResourceData struct {
 	Allowed bool `json:"allowed"`
 }
 
-type InternalAttachmentResolveResourceData struct {
-	ProjectID     string                       `json:"project_id"`
-	APIKeyID      string                       `json:"api_key_id"`
-	InputID       string                       `json:"input_id"`
-	TurnID        string                       `json:"turn_id"`
-	Message       string                       `json:"message"`
-	PreparedInput string                       `json:"prepared_input"`
-	Manifest      []InternalAttachmentManifest `json:"manifest"`
-	Accepted      bool                         `json:"accepted"`
-	Extra         map[string]json.RawMessage   `json:"-"`
+type InternalAttachmentManifestConversion struct {
+	Status string                     `json:"status"`
+	Extra  map[string]json.RawMessage `json:"-"`
 }
 
-func (v *InternalAttachmentResolveResourceData) UnmarshalJSON(b []byte) error {
-	type plain InternalAttachmentResolveResourceData
+func (v *InternalAttachmentManifestConversion) UnmarshalJSON(b []byte) error {
+	type plain InternalAttachmentManifestConversion
 	var out plain
 	if err := json.Unmarshal(b, &out); err != nil {
 		return err
 	}
-	extra, err := unknownFields(b, []string{"project_id", "api_key_id", "input_id", "turn_id", "message", "prepared_input", "manifest", "accepted"})
+	extra, err := unknownFields(b, []string{"status"})
 	if err != nil {
 		return err
 	}
 	out.Extra = extra
-	*v = InternalAttachmentResolveResourceData(out)
+	*v = InternalAttachmentManifestConversion(out)
 	return nil
 }
-func (v InternalAttachmentResolveResourceData) MarshalJSON() ([]byte, error) {
-	type plain InternalAttachmentResolveResourceData
+func (v InternalAttachmentManifestConversion) MarshalJSON() ([]byte, error) {
+	type plain InternalAttachmentManifestConversion
+	return marshalUnknown(plain(v), v.Extra)
+}
+
+type InternalAttachmentResolveErrorErrorEnvelope struct {
+	Type    string                     `json:"type"`
+	Code    string                     `json:"code"`
+	Message string                     `json:"message"`
+	Extra   map[string]json.RawMessage `json:"-"`
+}
+
+func (v *InternalAttachmentResolveErrorErrorEnvelope) UnmarshalJSON(b []byte) error {
+	type plain InternalAttachmentResolveErrorErrorEnvelope
+	var out plain
+	if err := json.Unmarshal(b, &out); err != nil {
+		return err
+	}
+	extra, err := unknownFields(b, []string{"type", "code", "message"})
+	if err != nil {
+		return err
+	}
+	out.Extra = extra
+	*v = InternalAttachmentResolveErrorErrorEnvelope(out)
+	return nil
+}
+func (v InternalAttachmentResolveErrorErrorEnvelope) MarshalJSON() ([]byte, error) {
+	type plain InternalAttachmentResolveErrorErrorEnvelope
 	return marshalUnknown(plain(v), v.Extra)
 }
 

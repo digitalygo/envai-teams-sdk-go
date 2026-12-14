@@ -103,7 +103,7 @@ Paths below are relative to your `/api/v1` base URL, except `GetJWKS`, which use
 | `GetProjectUsage` | `GetProjectUsageParams` | `(UsageReportCollection, error)` | GET `/projects/{project_id}/usage` | Yes |
 | `GetProjectLogs` | `GetProjectLogsParams` | `(json.RawMessage, error)` | GET `/projects/{project_id}/logs` | Yes |
 
-The 14 rows for `DeleteWorkspace`, `UpdateChat`, `DeleteChat`, the four chat cron methods, the five project skill methods, `GetProjectUsage` and `GetProjectLogs` are unreleased; see [Project resources, deletion and observability](#project-resources-deletion-and-observability). Native background task methods (`DeliverWorkflowResult`, `DelegateToTeam`, `GetDetachedTask`, `CancelDetachedTask`, `ClassifyPhase`, `ClassifyChoice`, `StartIndependentJob`) and chat attachment methods are also unreleased surfaces, documented in [native background tasks](background-tasks.md), [independent jobs](independent-jobs.md), and [chat attachments](chat-attachments.md). Typed helpers that wrap `GetProjectLogs` and numeric page iterators are listed under project resources, outside this operation table.
+The 14 rows for `DeleteWorkspace`, `UpdateChat`, `DeleteChat`, the four chat cron methods, the five project skill methods, `GetProjectUsage` and `GetProjectLogs` are unreleased; see [Project resources, deletion and observability](#project-resources-deletion-and-observability). Native background task methods (`DeliverWorkflowResult`, `DelegateToTeam`, `GetDetachedTask`, `CancelDetachedTask`, `ClassifyPhase`, `ClassifyChoice`, `StartIndependentJob`) and chat attachment methods are also unreleased surfaces, documented in [native background tasks](background-tasks.md), [independent jobs](independent-jobs.md), and [chat attachments](chat-attachments.md). The job waiters `WaitIndependentJob` and `ResumeDelegatedJob` are typed helpers outside this operation table. Typed helpers that wrap `GetProjectLogs` and numeric page iterators are listed under project resources, outside this operation table.
 
 ## Models, optional fields, and collections
 
@@ -112,12 +112,12 @@ The 14 rows for `DeleteWorkspace`, `UpdateChat`, `DeleteChat`, the four chat cro
 - API key creation distinguishes omitted expiry from explicit `"never"`. Treat the plaintext key in the creation response as a secret.
 - Flexible metadata, schema, and union values use `json.RawMessage` or typed JSON maps. Unknown REST response properties are ignored; known fields keep their declared Go types.
 - HTTP 204 methods return only an error. `Download` contains `Body`, `Header`, and `Status`; always call `Close`, including after partial reads. Reading a download is your responsibility and must remain within the request's context deadline.
-- Multipart methods take `[]envai.MultipartPart`. You supply `Data`, `Name`, `Filename`, and `ContentType`. The SDK does not open local files or execute file contents.
+- Multipart methods take `[]envai.MultipartPart`. You supply `Data`, `Name`, `Filename`, and `ContentType`. The SDK does not open local files or execute file contents. `envai.AttachmentUpload` builds the parts of a chat attachment upload, including the optional typed `mode` part; an unset mode keeps the implicit native default.
 - `DownloadArtifact` uses server-provided signed fields. Do not construct a signature, replace opaque IDs, or add bearer credentials to the signed URL.
 
 ## Project resources, deletion and observability
 
-Unreleased; the published `v1.0.0-alpha.5` does not include these methods, and this page makes no claim about a future version. The canonical source is `digitalygo/envai-teams` at `6b5c4f776d67b10b819a60c6295c6b5889017afb` (148 server operations, 93 in the reviewed SDK subset, 90 callable, 3 API-key stubs). Project and workspace IDs are opaque; pass the values the server returned.
+Unreleased; the published `v1.0.0-alpha.5` does not include these methods, and this page makes no claim about a future version. The canonical source is `digitalygo/envai-teams` at `942e61b745914617d2c146ace2a4b311850729f7` (148 server operations, 93 in the reviewed SDK subset, 90 callable, 3 API-key stubs). Project and workspace IDs are opaque; pass the values the server returned.
 
 `X-Envai-Project-Id` is exposed as `XEnvaiProjectID Optional[string]` on cron, usage and log params. A project API key derives its project from the credential; a header that differs from it is rejected by the server with 403.
 
@@ -237,6 +237,7 @@ Every refusal is a generic `*APIError` with `Status`, `Type`, `Code`, `Message`,
 - The PII contract adds three typed ATP events (42 total). `chat.cron.wakeup`, `chat.title.updated`, `billing.limit_reached` and `billing.credit_exhausted` were already typed. Billing events may have a null `turn_id` before admission or a real `turn_id` midturn; they are never terminal. A null cost on a terminal remains unknown, not zero.
 - The v2 historical contract stays frozen, and native task behavior remains opt-in through `Config.NativeTasks`.
 - The SDK has no human administration or financial operations. `CreateAPIKey`, `ListAPIKeys` and `DeleteAPIKey` remain local stubs that return `ErrAPIKeyManagementUnsupported`.
+- A refusal raised before any request is built returns `*envai.LocalUnsupportedError` with a `Reason`. Nothing is sent, not even a capability preflight, so a locally refused call never mutates or discloses anything.
 
 ## Configuration and errors
 

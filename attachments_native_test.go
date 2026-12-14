@@ -9,6 +9,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"testing/synctest"
 	"time"
 )
 
@@ -56,14 +57,31 @@ func TestWaitForOriginalAttachmentRequiresReady(t *testing.T) {
 	if err != nil || value.Conversion.Status != "not_required" || reads.Load() != 1 {
 		t.Fatal(value, err, reads.Load())
 	}
-	reads.Store(0)
-	c = attachmentClient(t, true, func(w http.ResponseWriter, r *http.Request) {
-		reads.Add(1)
-		fmt.Fprintf(w, `{"data":%s}`, uploaded)
+
+	// Keep the short deadline independent of loopback and race-detector latency.
+	synctest.Test(t, func(t *testing.T) {
+		const timeout = 50 * time.Millisecond
+		reads := 0
+		transport := roundTripFunc(func(r *http.Request) (*http.Response, error) {
+			if strings.HasSuffix(r.URL.Path, "/capabilities") {
+				return jsonResponse(http.StatusOK, capabilitiesWithFeatures(t, `["chat_attachments","chat_attachment_originals"]`)), nil
+			}
+			if r.Method != http.MethodGet || r.URL.Path != "/api/v1/workspaces/w/chats/c/attachments/a" {
+				t.Fatalf("unexpected request: %s %s", r.Method, r.URL.Path)
+			}
+			reads++
+			return jsonResponse(http.StatusOK, fmt.Sprintf(`{"data":%s}`, uploaded)), nil
+		})
+		c, err := New(Config{BaseURL: "http://127.0.0.1:1", APIKey: "fixture-key", AllowHTTP: true, HTTPClient: &http.Client{Transport: transport}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		start := time.Now()
+		_, err = c.WaitForAttachment(context.Background(), "w", "c", "a", time.Millisecond, timeout)
+		if elapsed := time.Since(start); !errors.Is(err, context.DeadlineExceeded) || reads < 2 || elapsed != timeout {
+			t.Fatalf("err=%v reads=%d elapsed=%v", err, reads, elapsed)
+		}
 	})
-	if _, err = c.WaitForAttachment(context.Background(), "w", "c", "a", time.Millisecond, 50*time.Millisecond); !errors.Is(err, context.DeadlineExceeded) || reads.Load() < 2 {
-		t.Fatal(err, reads.Load())
-	}
 }
 
 func TestAttachmentManifestNativeFieldsAndConversionSchema(t *testing.T) {

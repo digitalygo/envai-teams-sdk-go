@@ -47,6 +47,15 @@ func (c *Client) checkMutation(ctx context.Context, op operation, params map[str
 		return c.checkDictionaryRead(ctx, params)
 	}
 	if op.ID == "getDetachedTask" {
+		// A job waiter that already negotiated its own capability for this exact
+		// read marks the context; every other caller keeps the detached_background
+		// gate and the post-response independent_jobs safeguard in call().
+		if taskReadGate(ctx) != "" {
+			if c.config.LegacyReadOnly || !c.config.NativeTasks {
+				return &CompatibilityError{Reason: "background APIs require contract 3 and Config.NativeTasks"}
+			}
+			return nil
+		}
 		return c.requireFeatures(ctx, "detached_background")
 	}
 	if !negotiated(op) || op.Method == "GET" {
@@ -56,6 +65,12 @@ func (c *Client) checkMutation(ctx context.Context, op operation, params map[str
 		return errors.New("envai: attachment_ids must be an array, not null")
 	}
 	ids := attachmentMessageIDs(op.ID, body)
+	// An attachment_ids value carried under a key that differs only by case is
+	// invisible to the exact-field gates, so it is refused here, before the
+	// capability preflight and before any request is built.
+	if aliases := attachmentIDAliasKeys(op.ID, body); len(aliases) > 0 {
+		return fmt.Errorf("envai: attachment_ids must not be sent under alias key %s", strings.Join(aliases, ", "))
+	}
 	if len(ids) > 0 && params["Idempotency-Key"] == nil {
 		return errors.New("envai: attachment messages require Idempotency-Key")
 	}
@@ -152,12 +167,26 @@ func (c *Client) checkMutation(ctx context.Context, op operation, params map[str
 			return &CompatibilityError{Reason: "server does not advertise " + feature}
 		}
 	}
+	// A protected turn that carries attachments is only safe when the server
+	// advertises an explicit protected attachment resolver. Without one the turn
+	// is refused locally: it is never downgraded to a plain request.
+	if op.ID == "sendChatMessage" && len(ids) > 0 && protectedMessage(body) && !protectedResolverAdvertised(capability.Features) {
+		return &CompatibilityError{Reason: "server does not advertise a protected attachment resolver"}
+	}
 	if op.ID == "uploadChatAttachment" {
 		if !featureAdvertised(capability.Features, "chat_attachments") {
 			return &CompatibilityError{Reason: "server does not advertise chat_attachments"}
 		}
 		if !featureAdvertised(capability.Features, "chat_attachment_originals") {
 			return &CompatibilityError{Reason: "server does not advertise chat_attachment_originals"}
+		}
+		// An explicit protected_text upload is only safe when the server
+		// advertises protected-text handling alongside the base attachment
+		// features. The mode is read from the exact serialized multipart
+		// parts, covering both the generated operation and the typed file
+		// helper. Native omitted/explicit uploads keep their existing gates.
+		if attachmentUploadMode(body) == AttachmentModeProtectedText && !featureAdvertised(capability.Features, "chat_attachment_protected_text") {
+			return &CompatibilityError{Reason: "server does not advertise chat_attachment_protected_text"}
 		}
 	} else if strings.Contains(op.Path, "/attachments") || len(ids) > 0 {
 		if !featureAdvertised(capability.Features, "chat_attachments") {
@@ -415,6 +444,36 @@ func validateSchema(file, fragment string, b []byte) error {
 		return &ProtocolError{fmt.Sprintf("invalid %s representation", fragment)}
 	}
 	return nil
+}
+
+// exactCanonicalFields returns an object holding only the values stored under
+// the exact canonical keys, together with every remaining field as opaque
+// extension data. Go's struct decoding also matches keys case-insensitively
+// and lets the later key win, so a case-variant additive field must never
+// hydrate or override a typed value: it stays unknown data instead.
+func exactCanonicalFields(b []byte, keys []string) ([]byte, map[string]json.RawMessage, error) {
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal(b, &fields); err != nil {
+		return nil, nil, err
+	}
+	if fields == nil {
+		return nil, nil, errors.New("envai: object cannot be null")
+	}
+	canonical := make(map[string]json.RawMessage, len(keys))
+	for _, key := range keys {
+		if raw, ok := fields[key]; ok {
+			canonical[key] = raw
+			delete(fields, key)
+		}
+	}
+	body, err := json.Marshal(canonical)
+	if err != nil {
+		return nil, nil, err
+	}
+	if len(fields) == 0 {
+		return body, nil, nil
+	}
+	return body, fields, nil
 }
 func unknownFields(b []byte, keys []string) (map[string]json.RawMessage, error) {
 	var fields map[string]json.RawMessage

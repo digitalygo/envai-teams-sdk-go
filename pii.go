@@ -90,8 +90,12 @@ func messagePrivacy(fields map[string]json.RawMessage) (bool, error) {
 		if err := json.Unmarshal(raw, &dictionary); err != nil {
 			return false, errors.New("envai: dictionary must be an object")
 		}
+		// A dictionary is only valid together with anonymize=true. The refusal is
+		// local and sends nothing at all, not even a capability preflight, so a
+		// dictionary value never reaches the wire when the caller did not affirm
+		// anonymize.
 		if len(dictionary) != 0 && !protected {
-			return false, errors.New("envai: non-empty dictionary requires anonymize=true")
+			return false, &LocalUnsupportedError{Reason: "a dictionary requires anonymize=true"}
 		}
 		totalRunes := 0
 		for _, value := range dictionary {
@@ -101,13 +105,33 @@ func messagePrivacy(fields map[string]json.RawMessage) (bool, error) {
 			}
 		}
 	}
-	if raw, ok := fields["attachment_ids"]; protected && ok {
+	if raw, ok := fields["attachment_ids"]; ok {
 		var attachments []string
-		if json.Unmarshal(raw, &attachments) != nil || attachments == nil || len(attachments) != 0 {
-			return false, errors.New("envai: protected turns do not support native attachments")
+		if json.Unmarshal(raw, &attachments) != nil || attachments == nil {
+			return false, errors.New("envai: attachment_ids must be an array, not null")
 		}
 	}
 	return protected, nil
+}
+
+// protectedResolverCapabilities are the turn-side capabilities that resolve a
+// protected attachment: protected text, protected OCR and direct text. They are
+// server capabilities of a protected turn and are never upload modes.
+var protectedResolverCapabilities = []string{
+	"chat_attachment_protected_text",
+	"chat_attachment_ocr_pii",
+	"chat_attachment_direct_text_pii",
+}
+
+// protectedResolverAdvertised reports whether the advertisement carries at least
+// one explicit protected attachment resolver.
+func protectedResolverAdvertised(features []string) bool {
+	for _, capability := range protectedResolverCapabilities {
+		if featureAdvertised(features, capability) {
+			return true
+		}
+	}
+	return false
 }
 
 func protectedMessage(body any) bool {
@@ -119,15 +143,28 @@ func protectedMessage(body any) bool {
 	return json.Unmarshal(raw, &fields) == nil && bytes.Equal(bytes.TrimSpace(fields["anonymize"]), []byte("true"))
 }
 
+// validateProtectedAcceptance confirms a protected message acknowledgment
+// from its exact canonical keys only: the canonical anonymize must be present
+// and true, and the canonical turn_id must be a non-empty string, already
+// held to the contract pattern by the definition validation above. Go's
+// struct decoding also matches keys case-insensitively and lets the later key
+// win, so a case-variant alias of either key is an ambiguous, unconfirmed
+// acknowledgment rather than a confirmation.
 func validateProtectedAcceptance(status int, b []byte) error {
 	const reason = "protected message acceptance did not confirm privacy; do not retry an uncertain mutation"
 	if status != http.StatusAccepted || validateDefinition("openapi.json", "ChatMessageAccepted", b) != nil {
 		return &CompatibilityError{Reason: reason}
 	}
-	var response struct {
-		Anonymize bool `json:"anonymize"`
+	var fields map[string]json.RawMessage
+	if json.Unmarshal(b, &fields) != nil || fields == nil {
+		return &CompatibilityError{Reason: reason}
 	}
-	if err := json.Unmarshal(b, &response); err != nil || !response.Anonymize {
+	if !bytes.Equal(bytes.TrimSpace(fields["anonymize"]), []byte("true")) ||
+		len(aliasedKeys(fields, "anonymize")) > 0 || len(aliasedKeys(fields, "turn_id")) > 0 {
+		return &CompatibilityError{Reason: reason}
+	}
+	var turnID string
+	if json.Unmarshal(fields["turn_id"], &turnID) != nil || turnID == "" {
 		return &CompatibilityError{Reason: reason}
 	}
 	return nil
@@ -141,6 +178,9 @@ func sanitizeDictionaryFailure(err error) error {
 	case errors.As(err, &compatibility):
 		return &CompatibilityError{Reason: "dictionary recovery contract is unavailable or unconfirmed"}
 	case errors.As(err, &api):
+		// The classification is derived from the HTTP status alone. A failed
+		// privacy read is not a safe channel for server text: the returned type,
+		// code, message and details stay out of the surfaced error.
 		return &APIError{Status: api.Status}
 	case errors.As(err, &transport):
 		cause := errors.New("dictionary request failed")

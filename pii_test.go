@@ -83,13 +83,68 @@ func TestInvalidPrivacyInputFailsBeforeHTTP(t *testing.T) {
 		{Message: "test", Anonymize: Null[bool]()},
 		{Message: "test", Dictionary: Present(PIIDictionary{"[CITY_1]": "Synthetic"})},
 		{Message: "test", Anonymize: Present(true), Dictionary: Present(PIIDictionary{"bad": "Synthetic"})},
-		{Message: "test", Anonymize: Present(true), AttachmentIDs: Present([]string{"file_fixture"})},
+		{Message: "test", AttachmentIDs: Null[[]string]()},
 		{Message: "test", Extra: map[string]json.RawMessage{"anonymize": json.RawMessage(`"true"`)}},
 	} {
 		c := testClient(t, func(http.ResponseWriter, *http.Request) { t.Error("invalid privacy input made a request") })
 		if _, err := c.SendChatMessage(context.Background(), SendChatMessageParams{ChatID: piiTestChat, Body: tc}); err == nil {
 			t.Error("expected invalid privacy input to fail")
 		}
+	}
+}
+
+// A protected turn that carries attachments is only safe with an explicitly
+// advertised protected attachment resolver. Without one the turn is refused
+// locally and is never downgraded to a plain request.
+func TestProtectedAttachmentTurnRequiresAdvertisedResolver(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		features string
+		wantPost bool
+		reason   string
+	}{
+		{name: "protected_text", features: `["chat_attachments","chat_attachment_originals","pii_anonymization","chat_attachment_protected_text"]`, wantPost: true},
+		{name: "ocr", features: `["chat_attachments","chat_attachment_originals","pii_anonymization","chat_attachment_ocr_pii"]`, wantPost: true},
+		{name: "direct_text", features: `["chat_attachments","chat_attachment_originals","pii_anonymization","chat_attachment_direct_text_pii"]`, wantPost: true},
+		{name: "no_resolver", features: `["chat_attachments","chat_attachment_originals","pii_anonymization"]`, reason: "server does not advertise a protected attachment resolver"},
+		{name: "no_pii", features: `["chat_attachments","chat_attachment_originals","chat_attachment_ocr_pii"]`, reason: "server does not advertise pii_anonymization"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			posts := 0
+			c := testClient(t, func(w http.ResponseWriter, r *http.Request) {
+				if strings.HasSuffix(r.URL.Path, "/capabilities") {
+					w.Header().Set("Content-Type", "application/json")
+					fmt.Fprintf(w, `{"protocol_version":3,"contract_version":3,"supported_contract_versions":[2,3],"legacy_v2_mode":"historical_reads_replay_only","families":[],"event_types":[],"tool_kinds":[],"features":%s}`, tc.features)
+					return
+				}
+				posts++
+				var request ChatMessageRequest
+				if err := json.NewDecoder(r.Body).Decode(&request); err != nil || !request.Anonymize.Value || len(request.AttachmentIDs.Value) != 1 {
+					t.Error("protected attachment turn not wired")
+				}
+				w.WriteHeader(202)
+				fmt.Fprintf(w, `{"status":"accepted","turn_id":%q,"attachment_ids":["catt_fixture"],"anonymize":true}`, piiTestTurn)
+			})
+			accepted, err := c.SendChatMessage(context.Background(), SendChatMessageParams{
+				ChatID:         piiTestChat,
+				IdempotencyKey: Present("idem-protected-attachment"),
+				Body: ChatMessageRequest{
+					Message:       "read this",
+					Anonymize:     Present(true),
+					AttachmentIDs: Present([]string{"catt_fixture"}),
+				},
+			})
+			if tc.wantPost {
+				if err != nil || posts != 1 || !accepted.Anonymize.Value || accepted.TurnID != piiTestTurn {
+					t.Fatalf("protected attachment turn not accepted: %v posts=%d accepted=%+v", err, posts, accepted)
+				}
+				return
+			}
+			var compatibility *CompatibilityError
+			if !errors.As(err, &compatibility) || compatibility.Reason != tc.reason || posts != 0 {
+				t.Fatalf("want %q without any message request, got %v posts=%d", tc.reason, err, posts)
+			}
+		})
 	}
 }
 
@@ -148,8 +203,8 @@ func TestDictionaryRecoveryScopeAndSanitizedFailure(t *testing.T) {
 				}
 			case "missing":
 				var api *APIError
-				if !errors.As(err, &api) || api.Status != 404 || api.Code != "" || api.Message != "" || len(api.Details) != 0 {
-					t.Fatal("expected sanitized not-found response")
+				if !errors.As(err, &api) || api.Status != 404 || api.Type != "" || api.Code != "" || api.Message != "" || len(api.Details) != 0 {
+					t.Fatal("expected sanitized not-found response classified from the status alone")
 				}
 			default:
 				if err == nil || got.Chat != nil || got.Turn != nil {

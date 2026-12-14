@@ -17,7 +17,7 @@ extra={}
 wiki_types=set(json.loads((root/'contract/wiki.json').read_text())['$defs'])
 def typed_open(n):return n in wiki_types or n.removeprefix("ATP") in wiki_types or n=="Completion" or n.removeprefix("ATP") in {"TaskStarted", "TaskEvent", "TaskCompleted", "TaskFailed", "TaskCancelled", "ChatDeliveryQueued", "ChatDeliveryDelivered"} or n.removeprefix("ATP") in {"ChatAttachment", "AttachmentManifest", "AttachmentConversion", "ChatAttachmentManifestEvent"}
 def typ(s,hint):
- native_enums={'NativeDeliveryRequestStatus':'DeliveryStatus','NativeDeliveryReceiptStatus':'DeliveryReceiptStatus','DetachedTaskSnapshotStatus':'TaskStatus','PhaseClassificationResultDecision':'PhaseDecision'}
+ native_enums={'NativeDeliveryRequestStatus':'DeliveryStatus','NativeDeliveryReceiptStatus':'DeliveryReceiptStatus','DetachedTaskSnapshotStatus':'TaskStatus','PhaseClassificationResultDecision':'PhaseDecision','ChatAttachmentMode':'AttachmentMode','ChatAttachmentUploadRequestMode':'AttachmentMode'}
  if hint in native_enums:return native_enums[hint]
  if hint=='ChatMessageRequestDictionary':return 'PIIDictionary'
  if '$ref' in s:
@@ -65,6 +65,13 @@ def unknown_methods(n,s):
  definition=n.removeprefix('ATP')
  if definition in wiki_types and definition!='WikiWebhookEvent':validation='if err:=validateDefinition("wiki.json","'+definition+'",b);err!=nil{return err};'
  if definition in {'ChatAttachment','AttachmentConversion','AttachmentManifest'}:validation='if err:=validateDefinition("openapi.json","'+definition+'",b);err!=nil{return err};'
+ # The message acknowledgment confirms privacy and carries the turn identity,
+ # and the attachment receipt carries the attachment identity the caller goes
+ # on to use: both are hydrated from their exact canonical keys only, after
+ # the schema check, so a case-variant alias can never satisfy or override any
+ # typed field and stays opaque extension data instead.
+ if n in ('ChatMessageAccepted','ChatAttachment'):
+  return 'func(v *'+n+') UnmarshalJSON(b []byte)error{'+validation+'type plain '+n+';body,extra,err:=exactCanonicalFields(b,[]string{'+keys+'});if err!=nil{return err};var out plain;if err:=json.Unmarshal(body,&out);err!=nil{return err};out.Extra=extra;*v='+n+'(out);return nil}\nfunc(v '+n+') MarshalJSON()([]byte,error){type plain '+n+';return marshalUnknown(plain(v),v.Extra)}\n'
  return 'func(v *'+n+') UnmarshalJSON(b []byte)error{'+validation+'type plain '+n+';var out plain;if err:=json.Unmarshal(b,&out);err!=nil{return err};extra,err:=unknownFields(b,[]string{'+keys+'});if err!=nil{return err};out.Extra=extra;*v='+n+'(out);return nil}\nfunc(v '+n+') MarshalJSON()([]byte,error){type plain '+n+';return marshalUnknown(plain(v),v.Extra)}\n'
 models=[]
 for k,v in schemas.items():
