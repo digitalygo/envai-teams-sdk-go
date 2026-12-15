@@ -40,7 +40,10 @@ func TestSQLDefinitionStoreEngines(t *testing.T) {
 			defer db.Exec("DROP TABLE envai_definition_state")
 			defer db.Exec("DROP TABLE envai_definition_locks")
 			ctx := context.Background()
-			store := &envai.SQLDefinitionStore{DB: db, Dialect: dialect, LockTimeout: 50 * time.Millisecond}
+			// Successful acquisitions include database round trips and must not race
+			// the deliberately short timeout used by the same-scope contender below.
+			const normalLockTimeout = 2 * time.Second
+			store := &envai.SQLDefinitionStore{DB: db, Dialect: dialect, LockTimeout: normalLockTimeout}
 			if err = store.WithLock(ctx, "one", func(s envai.DefinitionSession) error {
 				v, e := s.Load()
 				if e != nil {
@@ -80,7 +83,7 @@ func TestSQLDefinitionStoreEngines(t *testing.T) {
 			}); e != nil {
 				t.Fatal(e)
 			}
-			reopened := &envai.SQLDefinitionStore{DB: db, Dialect: dialect, LockTimeout: 40 * time.Millisecond}
+			reopened := &envai.SQLDefinitionStore{DB: db, Dialect: dialect, LockTimeout: normalLockTimeout}
 			if err = reopened.WithLock(ctx, "one", func(s envai.DefinitionSession) error {
 				v, e := s.Load()
 				if v.ReadyHash != "ready" {
@@ -90,8 +93,9 @@ func TestSQLDefinitionStoreEngines(t *testing.T) {
 			}); err != nil {
 				t.Fatal(err)
 			}
+			contender := &envai.SQLDefinitionStore{DB: db, Dialect: dialect, LockTimeout: 40 * time.Millisecond}
 			if err = store.WithLock(ctx, "one", func(s envai.DefinitionSession) error {
-				e := reopened.WithLock(ctx, "one", func(envai.DefinitionSession) error { t.Error("stole lock"); return nil })
+				e := contender.WithLock(ctx, "one", func(envai.DefinitionSession) error { t.Error("stole lock"); return nil })
 				if !errors.Is(e, context.DeadlineExceeded) {
 					t.Errorf("wait returned %v", e)
 				}
@@ -112,7 +116,7 @@ func TestSQLDefinitionStoreEngines(t *testing.T) {
 				}
 				return sentinel
 			}); !errors.Is(err, sentinel) {
-				t.Fatal(err)
+				t.Fatalf("callback after lock contention: want %v, got %v", sentinel, err)
 			}
 			if err = store.WithLock(ctx, "one", func(s envai.DefinitionSession) error {
 				v, e := s.Load()

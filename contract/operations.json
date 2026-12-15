@@ -1249,6 +1249,12 @@
         "in": "header",
         "required": false,
         "repeated": false
+      },
+      {
+        "name": "require_encryption",
+        "in": "query",
+        "required": false,
+        "repeated": false
       }
     ]
   },

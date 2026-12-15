@@ -117,7 +117,7 @@ The 14 rows for `DeleteWorkspace`, `UpdateChat`, `DeleteChat`, the four chat cro
 
 ## Project resources, deletion and observability
 
-Unreleased; the published `v1.0.0-alpha.5` does not include these methods, and this page makes no claim about a future version. The canonical source is `digitalygo/envai-teams` at `942e61b745914617d2c146ace2a4b311850729f7` (148 server operations, 93 in the reviewed SDK subset, 90 callable, 3 API-key stubs). Project and workspace IDs are opaque; pass the values the server returned.
+Unreleased; the published `v1.0.0-alpha.5` does not include these methods, and this page makes no claim about a future version. The canonical source is `digitalygo/envai-teams` at `3d0ea93c37c311d37311a352781117978d7c27b7` (150 server operations, 93 in the reviewed SDK subset, 90 callable, 3 API-key stubs). Project and workspace IDs are opaque; pass the values the server returned.
 
 `X-Envai-Project-Id` is exposed as `XEnvaiProjectID Optional[string]` on cron, usage and log params. A project API key derives its project from the credential; a header that differs from it is rejected by the server with 403.
 
@@ -257,6 +257,14 @@ Workspaces, chats, agents and teams replace UserID ownership with ProjectID and 
 
 Tool registration is project-wide, not user-wide. Use ProjectTool methods and models. Deprecated UserTool aliases forward to project-scoped operations; they do not retain user-wide visibility. A project key selects its project, and any supplied project header must match it. Definition normalization ignores server-owned identity and audit metadata.
 
-The byte-exact server snapshot contains 148 operations. The explicit scripts/sdk-operations.json allowlist retains a reviewed 93-operation subset, not entire-server parity: 90 callable operations plus 3 discoverable API-key administration stubs. API-key list/create/delete fail locally before HTTP or capability discovery with ErrAPIKeyManagementUnsupported (errors.Is supported). The server requires a human session and CSRF for /api/v1/api-keys; use its authenticated application flow. This client never bypasses that boundary. Human financial and administration operations are not generated.
+The byte-exact server snapshot contains 150 operations. The explicit scripts/sdk-operations.json allowlist retains a reviewed 93-operation subset, not entire-server parity: 90 callable operations plus 3 discoverable API-key administration stubs. API-key list/create/delete fail locally before HTTP or capability discovery with ErrAPIKeyManagementUnsupported (errors.Is supported). The server requires a human session and CSRF for /api/v1/api-keys; use its authenticated application flow. This client never bypasses that boundary. Human financial and administration operations are not generated.
 
 Explicit historical legacy completion reads retain their frozen numeric/owner contract; current strict response validation still requires project ownership fields.
+
+### Require encryption when reading image generation status
+
+Set `GetImageGenerationParams.RequireEncryption` to `envai.Present("1")` to send
+`require_encryption=1`. Leave the option unset for the existing behavior.
+The strict request returns an API error with HTTP 404 when media encryption
+is disabled or the generation key is missing. Image summary listing and history
+require a human session and are not exposed as SDK operations.

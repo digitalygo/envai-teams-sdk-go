@@ -85,7 +85,7 @@ func TestContractProvenanceAndFrozenV2(t *testing.T) {
 	if err = json.Unmarshal(raw, &provenance); err != nil {
 		t.Fatal(err)
 	}
-	if provenance.Repository != "digitalygo/envai-teams" || provenance.Commit != "942e61b745914617d2c146ace2a4b311850729f7" || provenance.Operations != 93 || provenance.ServerOperations != 148 || len(provenance.Sources) != 6 {
+	if provenance.Repository != "digitalygo/envai-teams" || provenance.Commit != "3d0ea93c37c311d37311a352781117978d7c27b7" || provenance.Operations != 93 || provenance.ServerOperations != 150 || len(provenance.Sources) != 6 {
 		t.Fatal(provenance.Repository, provenance.Commit, provenance.Operations, provenance.ServerOperations, len(provenance.Sources))
 	}
 	for name, entry := range provenance.Sources {

@@ -161,7 +161,7 @@ See [native background tasks](docs/background-tasks.md) for opt-in task sessions
 
 ## Project resources, deletion and observability
 
-Unreleased. Pinned canonical contract: `digitalygo/envai-teams` at `942e61b745914617d2c146ace2a4b311850729f7`. Of the 148 server operations, the reviewed subset now has 93 (90 callable plus 3 API-key stubs), including dictionary recovery. Fourteen operations are new relative to the previous subset:
+Unreleased. Pinned canonical contract: `digitalygo/envai-teams` at `3d0ea93c37c311d37311a352781117978d7c27b7`. Of the 150 server operations, the reviewed subset now has 93 (90 callable plus 3 API-key stubs), including dictionary recovery. Fourteen operations are new relative to the previous subset:
 
 | Group | Methods | Count |
 | --- | --- | --- |
@@ -229,6 +229,6 @@ Workspaces, chats, agents and teams replace UserID ownership with ProjectID and 
 
 Tool registration is project-wide, not user-wide. Use ProjectTool methods and models. Deprecated UserTool aliases forward to project-scoped operations; they do not retain user-wide visibility. A project key selects its project, and any supplied project header must match it. Definition normalization ignores server-owned identity and audit metadata.
 
-The byte-exact server snapshot contains 148 operations. The explicit scripts/sdk-operations.json allowlist retains a reviewed 93-operation subset, not entire-server parity: 90 callable operations plus 3 discoverable API-key administration stubs. API-key list/create/delete fail locally before HTTP or capability discovery with ErrAPIKeyManagementUnsupported (errors.Is supported). The server requires a human session and CSRF for /api/v1/api-keys; use its authenticated application flow. This client never bypasses that boundary. Human financial and administration operations are not generated.
+The byte-exact server snapshot contains 150 operations. The explicit scripts/sdk-operations.json allowlist retains a reviewed 93-operation subset, not entire-server parity: 90 callable operations plus 3 discoverable API-key administration stubs. API-key list/create/delete fail locally before HTTP or capability discovery with ErrAPIKeyManagementUnsupported (errors.Is supported). The server requires a human session and CSRF for /api/v1/api-keys; use its authenticated application flow. This client never bypasses that boundary. Human financial and administration operations are not generated.
 
 Explicit historical legacy completion reads retain their frozen numeric/owner contract; current strict response validation still requires project ownership fields.

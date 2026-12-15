@@ -34,5 +34,5 @@ flows use their existing proof. Application authorization and safe handling
 of externally disclosed data remain the caller's responsibility.
 
 This SDK source targets the contract in Teams PR #50 at
-`942e61b745914617d2c146ace2a4b311850729f7`; it does not assert availability on
+`3d0ea93c37c311d37311a352781117978d7c27b7`; it does not assert availability on
 a deployed server.

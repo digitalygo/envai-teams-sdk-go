@@ -920,8 +920,9 @@ func (c *Client) CreateImageGeneration(ctx context.Context, req CreateImageGener
 }
 
 type GetImageGenerationParams struct {
-	Record          string
-	XEnvaiProjectID Optional[string]
+	Record            string
+	XEnvaiProjectID   Optional[string]
+	RequireEncryption Optional[string]
 }
 
 func (c *Client) GetImageGeneration(ctx context.Context, req GetImageGenerationParams) (ImageGenerationStatusRecord, error) {
@@ -929,6 +930,9 @@ func (c *Client) GetImageGeneration(ctx context.Context, req GetImageGenerationP
 	p["record"] = req.Record
 	if req.XEnvaiProjectID.Set {
 		p["X-Envai-Project-Id"] = req.XEnvaiProjectID.Value
+	}
+	if req.RequireEncryption.Set {
+		p["require_encryption"] = req.RequireEncryption.Value
 	}
 	var out ImageGenerationStatusRecord
 	err := c.call(ctx, "getImageGeneration", p, nil, &out)
