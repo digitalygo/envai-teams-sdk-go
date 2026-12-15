@@ -1395,7 +1395,8 @@
     "go_name": "GetImageGeneration",
     "parameters": {
       "Record": "igr_01j5abcdefghjkmnpqrstvwxyz",
-      "XEnvaiProjectID": "prj_01j5abcdefghjkmnpqrstvwxyz"
+      "XEnvaiProjectID": "prj_01j5abcdefghjkmnpqrstvwxyz",
+      "RequireEncryption": "1"
     },
     "body": null,
     "status": 200,

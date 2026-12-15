@@ -6,7 +6,7 @@ import re
 
 # Exact reviewed backend source pin; this does not imply a published release.
 EXPECTED_CONTRACT_REPOSITORY = 'digitalygo/envai-teams'
-EXPECTED_CONTRACT_COMMIT = '942e61b745914617d2c146ace2a4b311850729f7'
+EXPECTED_CONTRACT_COMMIT = '3d0ea93c37c311d37311a352781117978d7c27b7'
 REQUIRED_OPERATIONS = {
     'deleteWorkspace', 'updateChat', 'deleteChat', 'listChatCrons', 'getChatCron',
     'updateChatCron', 'deleteChatCron', 'listProjectSkills', 'createProjectSkill',
@@ -31,6 +31,7 @@ EXCLUDED_HUMAN_ADMIN_OPERATIONS = {
     'receiveElevenLabsCallback', 'internalWikiDispatch',
     'internalChatAttachmentResolve', 'checkAdmissionBilling', 'reserveBilling',
     'settleBilling', 'releaseBilling', 'createChatCron',
+    'listImageGenerations', 'getImageGenerationHistory',
 }
 API_KEY_STUBS = {'createApiKey', 'listApiKeys', 'deleteApiKey'}
 
@@ -45,7 +46,7 @@ def verify(root):
     else:
         assert re.fullmatch('[0-9a-f]{40}', EXPECTED_CONTRACT_COMMIT)
     assert provenance['protocol_version'] == 3 and provenance['operations'] == 93
-    assert provenance['server_operations'] == 148
+    assert provenance['server_operations'] == 150
     sources = provenance['sources']
     assert set(sources) == set(expected_paths), 'Incomplete source inventory'
     assert 'files' not in provenance, 'Sources and fixtures must be separated'
@@ -56,7 +57,7 @@ def verify(root):
         assert len(data) == entry['bytes'], name + ' byte count'
         assert hashlib.sha256(data).hexdigest() == entry['sha256'], name + ' SHA256'
         assert hashlib.sha1(b'blob ' + str(len(data)).encode() + b'\0' + data).hexdigest() == entry['git_blob_sha'], name + ' Git blob'
-    assert sources['openapi.yaml']['git_blob_sha'] == 'cd727db3278763f604dd5b485c388136c639c3a5'
+    assert sources['openapi.yaml']['git_blob_sha'] == '7cd8ea4b1280b00bf4f99355c7538e755cff1747'
     # Original numeric v2 is immutable, independently of the new source pin.
     assert sources['events-v2.json']['git_blob_sha'] == '02b13b23cd06eacd81059d1ed99e0027769d75e4'
     fixtures = provenance['generated_fixtures']

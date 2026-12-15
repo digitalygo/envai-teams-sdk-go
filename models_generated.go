@@ -4705,6 +4705,116 @@ func (v ImageGenerationStatusResource) MarshalJSON() ([]byte, error) {
 	return marshalUnknown(plain(v), v.Extra)
 }
 
+type ImageGenerationSummaryCost struct {
+	Amount   string                     `json:"amount"`
+	Currency string                     `json:"currency"`
+	Extra    map[string]json.RawMessage `json:"-"`
+}
+
+func (v *ImageGenerationSummaryCost) UnmarshalJSON(b []byte) error {
+	type plain ImageGenerationSummaryCost
+	var out plain
+	if err := json.Unmarshal(b, &out); err != nil {
+		return err
+	}
+	extra, err := unknownFields(b, []string{"amount", "currency"})
+	if err != nil {
+		return err
+	}
+	out.Extra = extra
+	*v = ImageGenerationSummaryCost(out)
+	return nil
+}
+func (v ImageGenerationSummaryCost) MarshalJSON() ([]byte, error) {
+	type plain ImageGenerationSummaryCost
+	return marshalUnknown(plain(v), v.Extra)
+}
+
+type ImageGenerationSummaryRecord struct {
+	ID          string                         `json:"id"`
+	ProjectID   string                         `json:"project_id"`
+	Model       string                         `json:"model"`
+	Provider    string                         `json:"provider"`
+	Status      ImageGenerationLifecycleStatus `json:"status"`
+	CreatedAt   string                         `json:"created_at"`
+	SubmittedAt string                         `json:"submitted_at"`
+	CompletedAt string                         `json:"completed_at"`
+	ExpiresAt   string                         `json:"expires_at"`
+	QueueMs     int64                          `json:"queue_ms"`
+	RunMs       int64                          `json:"run_ms"`
+	TotalMs     int64                          `json:"total_ms"`
+	Cost        ImageGenerationSummaryCost     `json:"cost"`
+	Extra       map[string]json.RawMessage     `json:"-"`
+}
+
+func (v *ImageGenerationSummaryRecord) UnmarshalJSON(b []byte) error {
+	type plain ImageGenerationSummaryRecord
+	var out plain
+	if err := json.Unmarshal(b, &out); err != nil {
+		return err
+	}
+	extra, err := unknownFields(b, []string{"id", "project_id", "model", "provider", "status", "created_at", "submitted_at", "completed_at", "expires_at", "queue_ms", "run_ms", "total_ms", "cost"})
+	if err != nil {
+		return err
+	}
+	out.Extra = extra
+	*v = ImageGenerationSummaryRecord(out)
+	return nil
+}
+func (v ImageGenerationSummaryRecord) MarshalJSON() ([]byte, error) {
+	type plain ImageGenerationSummaryRecord
+	return marshalUnknown(plain(v), v.Extra)
+}
+
+type ImageGenerationSummaryListResource struct {
+	Data  []ImageGenerationSummaryRecord         `json:"data"`
+	Meta  ImageGenerationSummaryListResourceMeta `json:"meta"`
+	Extra map[string]json.RawMessage             `json:"-"`
+}
+
+func (v *ImageGenerationSummaryListResource) UnmarshalJSON(b []byte) error {
+	type plain ImageGenerationSummaryListResource
+	var out plain
+	if err := json.Unmarshal(b, &out); err != nil {
+		return err
+	}
+	extra, err := unknownFields(b, []string{"data", "meta"})
+	if err != nil {
+		return err
+	}
+	out.Extra = extra
+	*v = ImageGenerationSummaryListResource(out)
+	return nil
+}
+func (v ImageGenerationSummaryListResource) MarshalJSON() ([]byte, error) {
+	type plain ImageGenerationSummaryListResource
+	return marshalUnknown(plain(v), v.Extra)
+}
+
+type ImageGenerationSummaryResource struct {
+	Data  ImageGenerationSummaryRecord `json:"data"`
+	Extra map[string]json.RawMessage   `json:"-"`
+}
+
+func (v *ImageGenerationSummaryResource) UnmarshalJSON(b []byte) error {
+	type plain ImageGenerationSummaryResource
+	var out plain
+	if err := json.Unmarshal(b, &out); err != nil {
+		return err
+	}
+	extra, err := unknownFields(b, []string{"data"})
+	if err != nil {
+		return err
+	}
+	out.Extra = extra
+	*v = ImageGenerationSummaryResource(out)
+	return nil
+}
+func (v ImageGenerationSummaryResource) MarshalJSON() ([]byte, error) {
+	type plain ImageGenerationSummaryResource
+	return marshalUnknown(plain(v), v.Extra)
+}
+
 type ImagePrice struct {
 	Amount   string                     `json:"amount"`
 	Currency string                     `json:"currency"`
@@ -5530,6 +5640,30 @@ func (v *ModelPriceClassAveragePrice) UnmarshalJSON(b []byte) error {
 }
 func (v ModelPriceClassAveragePrice) MarshalJSON() ([]byte, error) {
 	type plain ModelPriceClassAveragePrice
+	return marshalUnknown(plain(v), v.Extra)
+}
+
+type ImageGenerationSummaryListResourceMeta struct {
+	NextCursor string                     `json:"next_cursor"`
+	Extra      map[string]json.RawMessage `json:"-"`
+}
+
+func (v *ImageGenerationSummaryListResourceMeta) UnmarshalJSON(b []byte) error {
+	type plain ImageGenerationSummaryListResourceMeta
+	var out plain
+	if err := json.Unmarshal(b, &out); err != nil {
+		return err
+	}
+	extra, err := unknownFields(b, []string{"next_cursor"})
+	if err != nil {
+		return err
+	}
+	out.Extra = extra
+	*v = ImageGenerationSummaryListResourceMeta(out)
+	return nil
+}
+func (v ImageGenerationSummaryListResourceMeta) MarshalJSON() ([]byte, error) {
+	type plain ImageGenerationSummaryListResourceMeta
 	return marshalUnknown(plain(v), v.Extra)
 }
 
