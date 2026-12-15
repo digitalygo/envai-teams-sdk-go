@@ -1,6 +1,7 @@
 package envai
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -36,9 +37,9 @@ func backgroundEvent(e Event) (Event, error) {
 	}
 	switch e.Type {
 	case "task.event":
-		var task NativeTaskEvent
-		if err = json.Unmarshal(e.Data, &task); err != nil {
-			return Event{}, err
+		task, taskOK := e.TaskEvent()
+		if !taskOK {
+			return Event{}, &ProtocolError{"invalid task wrapper"}
 		}
 		if task.TaskID == "" || task.OriginTurnID == "" || task.EventType == "" {
 			return Event{}, &ProtocolError{"invalid task wrapper"}
@@ -59,14 +60,22 @@ func backgroundEvent(e Event) (Event, error) {
 		e.taskID = task.TaskID
 		e.originTurnID = task.OriginTurnID
 	case "task.completed", "task.failed", "task.cancelled":
-		var task NativeTask
-		if err = json.Unmarshal(e.Data, &task); err != nil {
+		// The task identity is read from the exact canonical key only, so a
+		// case-variant additive field cannot hydrate the cancellation scope.
+		var taskFields map[string]json.RawMessage
+		if err = json.Unmarshal(e.Data, &taskFields); err != nil {
 			return Event{}, err
 		}
-		if task.TaskID == "" {
+		var taskID string
+		if raw, present := taskFields["task_id"]; present && !bytes.Equal(bytes.TrimSpace(raw), []byte("null")) {
+			if err = json.Unmarshal(raw, &taskID); err != nil {
+				return Event{}, err
+			}
+		}
+		if taskID == "" {
 			return Event{}, &ProtocolError{"missing task identity"}
 		}
-		scope := "task:" + task.TaskID
+		scope := "task:" + taskID
 		e.TurnID = &scope
 		e.Type = "turn.cancelled"
 	}
@@ -146,8 +155,7 @@ func (c *Client) OpenBackgroundSession(ctx context.Context, chatID string, optio
 			replayTurns[*e.TurnID] = true
 		}
 		if e.Type == "task.event" {
-			var wrapper NativeTaskEvent
-			if json.Unmarshal(e.Data, &wrapper) == nil {
+			if wrapper, ok := e.TaskEvent(); ok {
 				replayTurns[wrapper.OriginTurnID] = true
 			}
 		}
@@ -191,8 +199,7 @@ func (c *Client) OpenBackgroundSession(ctx context.Context, chatID string, optio
 				}
 				tool := e.Type == "agent.tool.request"
 				if e.Type == "task.event" {
-					var wrapper NativeTaskEvent
-					if json.Unmarshal(e.Data, &wrapper) == nil {
+					if wrapper, ok := e.TaskEvent(); ok {
 						tool = wrapper.EventType == "agent.tool.request"
 					}
 				}

@@ -116,6 +116,22 @@ func (c *Client) SendChatMessage(ctx context.Context, req SendChatMessageParams)
 	return out, err
 }
 
+type RecoverChatDictionaryParams struct {
+	ChatID string
+	TurnID Optional[string]
+}
+
+func (c *Client) RecoverChatDictionary(ctx context.Context, req RecoverChatDictionaryParams) (DictionaryRecoveryResponse, error) {
+	p := map[string]any{}
+	p["chat_id"] = req.ChatID
+	if req.TurnID.Set {
+		p["turn_id"] = req.TurnID.Value
+	}
+	var out DictionaryRecoveryResponse
+	err := c.call(ctx, "recoverChatDictionary", p, nil, &out)
+	return out, err
+}
+
 type StreamChatEventsParams struct {
 	ChatID string
 	After  Optional[int64]

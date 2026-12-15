@@ -106,6 +106,13 @@ func (e *APIError) Error() string {
 // This bearer/project-key client never sends these requests or capability preflights.
 var ErrAPIKeyManagementUnsupported = errors.New("envai: API key management requires a human session and CSRF; bearer/project-key clients are unsupported")
 
+// LocalUnsupportedError is a refusal the SDK raises before any request is
+// built. Nothing is sent, not even a capability preflight, so a locally refused
+// call never mutates or discloses anything.
+type LocalUnsupportedError struct{ Reason string }
+
+func (e *LocalUnsupportedError) Error() string { return "envai: locally unsupported: " + e.Reason }
+
 type ProtocolError struct{ Reason string }
 
 func (e *ProtocolError) Error() string { return "envai: protocol violation: " + e.Reason }
@@ -348,6 +355,9 @@ func (c *Client) do(ctx context.Context, id string, params map[string]any, body 
 		if json.Unmarshal(data, &fields) != nil {
 			return nil, errors.New("envai: invalid message body")
 		}
+		if _, privacyErr := messagePrivacy(fields); privacyErr != nil {
+			return nil, privacyErr
+		}
 		if raw, exists := fields["model"]; exists {
 			var model string
 			if string(raw) == "null" || json.Unmarshal(raw, &model) != nil || model == "" || strings.TrimSpace(model) != model {
@@ -378,6 +388,7 @@ func (c *Client) do(ctx context.Context, id string, params map[string]any, body 
 	if err != nil {
 		return nil, err
 	}
+	jobWait, _ := ctx.Value(jobWaitKey{}).(context.Context)
 	for attempt := 0; ; attempt++ {
 		var reader io.Reader = bytes.NewReader(data)
 		if streaming != nil {
@@ -413,6 +424,17 @@ func (c *Client) do(ctx context.Context, id string, params map[string]any, body 
 		if op.Authenticated {
 			req.Header.Set("Authorization", "Bearer "+c.config.APIKey)
 		}
+		if op.ID == "recoverChatDictionary" {
+			req.Header.Set("Cache-Control", "no-store")
+		}
+		if jobWait != nil {
+			if stop := jobWaitStop(jobWait); stop != nil {
+				return nil, stop
+			}
+			if stop := jobWaitStop(ctx); stop != nil {
+				return nil, transportFailure(id, stop)
+			}
+		}
 		start := time.Now()
 		resp, err := c.http.Do(req)
 		status := 0
@@ -421,6 +443,14 @@ func (c *Client) do(ctx context.Context, id string, params map[string]any, body 
 		}
 		if c.config.Observer != nil {
 			c.config.Observer(RequestObservation{id, status, attempt, time.Since(start)})
+		}
+		if jobWait != nil {
+			if stop := jobWaitStop(jobWait); stop != nil {
+				if err == nil {
+					resp.Body.Close()
+				}
+				return nil, stop
+			}
 		}
 		if err != nil {
 			return nil, transportFailure(id, err)
@@ -437,12 +467,23 @@ func (c *Client) do(ctx context.Context, id string, params map[string]any, body 
 			continue
 		}
 		if status < 200 || status >= 300 {
-			apiErr := c.apiError(resp)
+			if op.ID == "recoverChatDictionary" && status == http.StatusNotFound {
+				versions := resp.Header.Values(ContractHeader)
+				if len(versions) != 0 && (len(versions) != 1 || versions[0] != "3") {
+					resp.Body.Close()
+					return nil, &CompatibilityError{Reason: "mismatched dictionary recovery response acknowledgment"}
+				}
+			}
+			apiErr := c.apiError(resp, jobWait)
 			var api *APIError
-			if negotiated(op) && errors.As(apiErr, &api) && (status == 426 || (status == 400 && api.Code == "unsupported_contract_version") || (status == 404 && api.Code != "task_unknown" && atpOperation(op) && !c.config.LegacyReadOnly)) {
+			if negotiated(op) && errors.As(apiErr, &api) && contractUnavailable(op, status, api, c.config.LegacyReadOnly) {
 				return nil, &CompatibilityError{Reason: "selected contract endpoint is unavailable or requires an upgrade", Cause: apiErr}
 			}
 			return nil, apiErr
+		}
+		if op.ID == "recoverChatDictionary" && status != http.StatusOK {
+			resp.Body.Close()
+			return nil, &ProtocolError{"invalid dictionary response status"}
 		}
 		if c.config.StrictValidation {
 			if err = validateStrictStatus(op, status); err != nil {
@@ -457,6 +498,22 @@ func (c *Client) do(ctx context.Context, id string, params map[string]any, body 
 		return resp, nil
 	}
 }
+
+// contractUnavailable reports the answers that mean the selected contract route
+// itself is missing or requires an upgrade. A server error envelope that names a
+// different condition (a disabled product capability, an unknown chat or task) is
+// the server's own answer and is surfaced as an API error. An envelope-less 404
+// still means the negotiated endpoint does not exist.
+func contractUnavailable(op operation, status int, api *APIError, legacyReadOnly bool) bool {
+	if status == 400 && api.Code == "unsupported_contract_version" {
+		return true
+	}
+	if status == 426 {
+		return api.Code == "contract_upgrade_required" || api.Type == "contract_upgrade_required" || (api.Code == "" && api.Type == "")
+	}
+	return status == 404 && api.Code != "task_unknown" && op.ID != "recoverChatDictionary" && atpOperation(op) && !legacyReadOnly && api.Type == "" && api.Code == ""
+}
+
 func sanitizeTransportError(err error) error {
 	var u *url.Error
 	if errors.As(err, &u) {
@@ -483,10 +540,15 @@ func wait(ctx context.Context, d time.Duration) error {
 		return nil
 	}
 }
-func (c *Client) apiError(resp *http.Response) error {
+func (c *Client) apiError(resp *http.Response, jobWait context.Context) error {
 	defer resp.Body.Close()
 	e := &APIError{Status: resp.StatusCode, RequestID: resp.Header.Get("X-Request-ID"), RetryAfter: retryAfter(resp.Header.Get("Retry-After"))}
 	b, _ := io.ReadAll(io.LimitReader(resp.Body, c.config.MaxResponseBytes))
+	if jobWait != nil {
+		if stop := jobWaitStop(jobWait); stop != nil {
+			return stop
+		}
+	}
 	var wire struct {
 		Error struct {
 			Type    string          `json:"type"`
@@ -508,6 +570,9 @@ func (c *Client) call(ctx context.Context, id string, params map[string]any, bod
 	defer cancel()
 	resp, err := c.do(ctx, id, params, body, "application/json")
 	if err != nil {
+		if id == "recoverChatDictionary" {
+			return sanitizeDictionaryFailure(err)
+		}
 		return err
 	}
 	defer resp.Body.Close()
@@ -515,11 +580,35 @@ func (c *Client) call(ctx context.Context, id string, params map[string]any, bod
 		return nil
 	}
 	b, err := io.ReadAll(io.LimitReader(resp.Body, c.config.MaxResponseBytes+1))
+	if jobWait, _ := ctx.Value(jobWaitKey{}).(context.Context); jobWait != nil {
+		if stop := jobWaitStop(jobWait); stop != nil {
+			return stop
+		}
+	}
 	if err != nil {
-		return transportFailure(id, err)
+		err = transportFailure(id, err)
+		if id == "recoverChatDictionary" {
+			return sanitizeDictionaryFailure(err)
+		}
+		return err
 	}
 	if int64(len(b)) > c.config.MaxResponseBytes {
 		return errors.New("envai: response exceeds configured limit")
+	}
+	if id == "sendChatMessage" && protectedMessage(body) {
+		if err = validateProtectedAcceptance(resp.StatusCode, b); err != nil {
+			return err
+		}
+	}
+	if id == "recoverChatDictionary" {
+		dictionary, ok := out.(*DictionaryRecoveryResponse)
+		if !ok || json.Unmarshal(b, dictionary) != nil {
+			return &ProtocolError{"invalid dictionary recovery response"}
+		}
+		if err = dictionary.checkScope(params); err != nil {
+			*dictionary = DictionaryRecoveryResponse{}
+		}
+		return err
 	}
 	if id == "getProjectLogs" {
 		b, err = normalizeProjectLogEntryMetadata(b)
@@ -543,11 +632,26 @@ func (c *Client) call(ctx context.Context, id string, params map[string]any, bod
 			return &ProtocolError{"response is missing data"}
 		}
 	}
-	if ids := attachmentMessageIDs(id, body); len(ids) > 0 {
-		var accepted struct {
-			IDs []string `json:"attachment_ids"`
+	// An explicit protected_text upload must be confirmed by the exact
+	// response mode echo, and by that echo alone: a case-variant alias of mode
+	// would hydrate the returned attachment with the later value, so an
+	// ambiguous response is unconfirmed too. Without a confirmation the
+	// outcome is unconfirmed: the caller receives no attachment to use (as
+	// protected or as native) and the mutation is never retried.
+	if id == "uploadChatAttachment" && attachmentUploadMode(body) == AttachmentModeProtectedText {
+		var fields map[string]json.RawMessage
+		if json.Unmarshal(b, &fields) != nil || string(bytes.TrimSpace(fields["mode"])) != `"protected_text"` || len(aliasedKeys(fields, "mode")) > 0 {
+			return &CompatibilityError{Reason: "protected_text upload response did not echo mode protected_text; upload outcome is unconfirmed, do not retry or use as native"}
 		}
-		if json.Unmarshal(b, &accepted) != nil || !sameAttachmentIDs(ids, accepted.IDs) {
+	}
+	if ids := attachmentMessageIDs(id, body); len(ids) > 0 {
+		var fields map[string]json.RawMessage
+		var acceptedIDs []string
+		if json.Unmarshal(b, &fields) != nil {
+			return &ProtocolError{"message acceptance omitted or changed attachment IDs"}
+		}
+		raw, correlated := fields["attachment_ids"]
+		if !correlated || json.Unmarshal(raw, &acceptedIDs) != nil || !sameAttachmentIDs(ids, acceptedIDs) || len(aliasedKeys(fields, "attachment_ids")) > 0 {
 			return &ProtocolError{"message acceptance omitted or changed attachment IDs"}
 		}
 	}

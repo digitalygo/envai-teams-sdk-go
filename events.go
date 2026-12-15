@@ -2,6 +2,7 @@ package envai
 
 import (
 	"bufio"
+	"bytes"
 	"encoding/json"
 	"io"
 	"strings"
@@ -32,6 +33,93 @@ type Event struct {
 
 func (e Event) Terminal() bool {
 	return e.Type == "turn.completed" || e.Type == "turn.cancelled" || e.Type == "turn.failed"
+}
+
+// Typed reports whether the event type is a known member of the contract union
+// with a typed payload. An unknown additive type stays a plain envelope and
+// keeps its payload verbatim.
+func (e Event) Typed() bool {
+	payload, err := e.TypedPayload()
+	if err != nil {
+		return false
+	}
+	_, raw := payload.(json.RawMessage)
+	return !raw
+}
+
+// TaskEvent returns the outer task identity of a task.event wrapper. The outer
+// task_id and origin_turn_id are never replaced by the inner event. Identity
+// fields are read from their exact canonical keys only: Go's struct decoding
+// also matches keys case-insensitively, so a case-variant additive field must
+// never hydrate (or override) the outer identity, event type or payload.
+// Ordinary additive fields are ignored and the payload stays verbatim.
+func (e Event) TaskEvent() (NativeTaskEvent, bool) {
+	if e.Type != "task.event" {
+		return NativeTaskEvent{}, false
+	}
+	if bytes.Equal(bytes.TrimSpace(e.Data), []byte("null")) {
+		return NativeTaskEvent{}, true
+	}
+	var fields map[string]json.RawMessage
+	if json.Unmarshal(e.Data, &fields) != nil || fields == nil {
+		return NativeTaskEvent{}, false
+	}
+	stringField := func(key string) (string, bool) {
+		raw, ok := fields[key]
+		if !ok || bytes.Equal(bytes.TrimSpace(raw), []byte("null")) {
+			return "", true
+		}
+		var value string
+		if json.Unmarshal(raw, &value) != nil {
+			return "", false
+		}
+		return value, true
+	}
+	var wrapper NativeTaskEvent
+	var ok bool
+	if wrapper.TaskID, ok = stringField("task_id"); !ok {
+		return NativeTaskEvent{}, false
+	}
+	if wrapper.OriginTurnID, ok = stringField("origin_turn_id"); !ok {
+		return NativeTaskEvent{}, false
+	}
+	if wrapper.EventType, ok = stringField("event_type"); !ok {
+		return NativeTaskEvent{}, false
+	}
+	if raw, present := fields["event_payload"]; present {
+		wrapper.EventPayload = append(json.RawMessage(nil), raw...)
+	}
+	return wrapper, true
+}
+
+// TaskEventInner is the decoded inner event of a task.event wrapper.
+type TaskEventInner struct {
+	Type string
+	// Payload is the typed model of a known inner event type and the verbatim
+	// inner JSON for an unknown one.
+	Payload any
+	Typed   bool
+}
+
+// Inner decodes the inner event of a task.event wrapper. A known inner type is
+// validated against its contract definition; an unknown inner type is preserved
+// verbatim and reported with Typed false.
+func (w NativeTaskEvent) Inner() (TaskEventInner, error) {
+	if w.EventType == "" || len(w.EventPayload) == 0 {
+		return TaskEventInner{}, &ProtocolError{"task event wrapper omitted its inner event"}
+	}
+	inner := Event{Type: w.EventType, Data: w.EventPayload}
+	payload, err := inner.TypedPayload()
+	if err != nil {
+		return TaskEventInner{}, err
+	}
+	if _, raw := payload.(json.RawMessage); raw {
+		return TaskEventInner{Type: w.EventType, Payload: payload, Typed: false}, nil
+	}
+	if err = validateDefinition("events.json", w.EventType, w.EventPayload); err != nil {
+		return TaskEventInner{}, err
+	}
+	return TaskEventInner{Type: w.EventType, Payload: payload, Typed: true}, nil
 }
 func Payload[T any](e Event) (T, error) { var v T; err := json.Unmarshal(e.Data, &v); return v, err }
 
@@ -68,8 +156,28 @@ func DecodeEvent(b []byte) (Event, error) {
 	if err := json.Unmarshal(b, &event); err != nil {
 		return Event{}, &ProtocolError{"invalid event envelope"}
 	}
+	if event.Type == "turn.anonymization.started" || event.Type == "turn.anonymization.finished" || event.Type == "turn.dictionary.delta" {
+		if event.V != 3 || !eventPayloadTurnMatches(event) {
+			return Event{}, &ProtocolError{"privacy event does not match its envelope"}
+		}
+	}
+	if event.Terminal() {
+		var privacy struct {
+			Anonymize bool `json:"anonymize"`
+		}
+		if json.Unmarshal(event.Data, &privacy) != nil || (privacy.Anonymize && !eventPayloadTurnMatches(event)) {
+			return Event{}, &ProtocolError{"terminal privacy event does not match its envelope"}
+		}
+	}
 	event.Raw = append(json.RawMessage(nil), b...)
 	return event, nil
+}
+
+func eventPayloadTurnMatches(event Event) bool {
+	var payload struct {
+		TurnID string `json:"turn_id"`
+	}
+	return event.TurnID != nil && json.Unmarshal(event.Data, &payload) == nil && payload.TurnID == *event.TurnID
 }
 
 type SSEDecoder struct {

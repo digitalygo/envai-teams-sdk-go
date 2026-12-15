@@ -17,8 +17,9 @@ extra={}
 wiki_types=set(json.loads((root/'contract/wiki.json').read_text())['$defs'])
 def typed_open(n):return n in wiki_types or n.removeprefix("ATP") in wiki_types or n=="Completion" or n.removeprefix("ATP") in {"TaskStarted", "TaskEvent", "TaskCompleted", "TaskFailed", "TaskCancelled", "ChatDeliveryQueued", "ChatDeliveryDelivered"} or n.removeprefix("ATP") in {"ChatAttachment", "AttachmentManifest", "AttachmentConversion", "ChatAttachmentManifestEvent"}
 def typ(s,hint):
- native_enums={'NativeDeliveryRequestStatus':'DeliveryStatus','NativeDeliveryReceiptStatus':'DeliveryReceiptStatus','DetachedTaskSnapshotStatus':'TaskStatus','PhaseClassificationResultDecision':'PhaseDecision'}
+ native_enums={'NativeDeliveryRequestStatus':'DeliveryStatus','NativeDeliveryReceiptStatus':'DeliveryReceiptStatus','DetachedTaskSnapshotStatus':'TaskStatus','PhaseClassificationResultDecision':'PhaseDecision','ChatAttachmentMode':'AttachmentMode','ChatAttachmentUploadRequestMode':'AttachmentMode'}
  if hint in native_enums:return native_enums[hint]
+ if hint=='ChatMessageRequestDictionary':return 'PIIDictionary'
  if '$ref' in s:
   ref=s['$ref'];return ('ATP' if '/$defs/' in ref and not ref.startswith(('wiki.json','terminal-snapshot.json')) else '')+name(ref.rsplit('/',1)[-1])
  if 'anyOf' in s:
@@ -27,6 +28,8 @@ def typ(s,hint):
  if isinstance(s.get('const'),str) or all(isinstance(x,str) for x in s.get('enum',[None])):return 'string'
  t=s.get('type')
  if isinstance(t,list): t=next((x for x in t if x!='null'),None)
+ if t=='object' and not s.get('properties') and isinstance(s.get('additionalProperties'),dict) and s['additionalProperties'].get('type')=='string':
+  return 'map[string]string'
  if s.get('additionalProperties') is True and not typed_open(hint): return 'map[string]json.RawMessage'
  if 'properties' in s:
   extra.setdefault(name(hint),s);return name(hint)
@@ -62,9 +65,17 @@ def unknown_methods(n,s):
  definition=n.removeprefix('ATP')
  if definition in wiki_types and definition!='WikiWebhookEvent':validation='if err:=validateDefinition("wiki.json","'+definition+'",b);err!=nil{return err};'
  if definition in {'ChatAttachment','AttachmentConversion','AttachmentManifest'}:validation='if err:=validateDefinition("openapi.json","'+definition+'",b);err!=nil{return err};'
+ # The message acknowledgment confirms privacy and carries the turn identity,
+ # and the attachment receipt carries the attachment identity the caller goes
+ # on to use: both are hydrated from their exact canonical keys only, after
+ # the schema check, so a case-variant alias can never satisfy or override any
+ # typed field and stays opaque extension data instead.
+ if n in ('ChatMessageAccepted','ChatAttachment'):
+  return 'func(v *'+n+') UnmarshalJSON(b []byte)error{'+validation+'type plain '+n+';body,extra,err:=exactCanonicalFields(b,[]string{'+keys+'});if err!=nil{return err};var out plain;if err:=json.Unmarshal(body,&out);err!=nil{return err};out.Extra=extra;*v='+n+'(out);return nil}\nfunc(v '+n+') MarshalJSON()([]byte,error){type plain '+n+';return marshalUnknown(plain(v),v.Extra)}\n'
  return 'func(v *'+n+') UnmarshalJSON(b []byte)error{'+validation+'type plain '+n+';var out plain;if err:=json.Unmarshal(b,&out);err!=nil{return err};extra,err:=unknownFields(b,[]string{'+keys+'});if err!=nil{return err};out.Extra=extra;*v='+n+'(out);return nil}\nfunc(v '+n+') MarshalJSON()([]byte,error){type plain '+n+';return marshalUnknown(plain(v),v.Extra)}\n'
 models=[]
-for k,v in schemas.items(): models.append(decl(name(k),v))
+for k,v in schemas.items():
+ if k!='DictionaryRecoveryResponse':models.append(decl(name(k),v))
 models.extend('type '+old+' = '+new+'\n' for new in schemas if new.startswith('ProjectTool') for old in [new.replace('ProjectTool','UserTool')])
 ops=[]; wrappers=[]
 for path,items in api['paths'].items():
@@ -178,6 +189,13 @@ for case in cases:
   if wiki:
    for key in ('created_at','updated_at'):
     wiki[key]='2026-12-01T10:00:00Z'
+ if case['id']=='sendChatMessage':
+  case['body'].pop('anonymize',None)
+  case['body'].pop('dictionary',None)
+  case['response'].pop('anonymize',None)
+ if case['id']=='recoverChatDictionary':
+  case['parameters'].pop('TurnID',None)
+  case['response']['chat_id']=case['parameters']['ChatID']
  if case['id']=='listChatAttachments':case['response']={'data':{'attachments':[json.loads((root/'testdata/chat-attachments/ready.json').read_text())['data']]}}
  if case['id'].startswith('createWiki'):case['body']={'webhook_url':'https://receiver.example/wiki'}
  if case['id']=='getWikiCategoryIndex':case['parameters'].pop('All',None)
