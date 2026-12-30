@@ -174,6 +174,21 @@ func (c *Client) validateStrictRequest(op operation, params map[string]any, body
 	}
 	media := "application/json"
 	value := body
+	if op.Body == "raw-json" {
+		raw, ok := body.([]byte)
+		if !ok || !json.Valid(raw) {
+			return strictContractError(op, "raw JSON body")
+		}
+		value = json.RawMessage(raw)
+	}
+	if op.Body == "raw-binary" {
+		raw, ok := body.([]byte)
+		if !ok {
+			return strictContractError(op, "raw binary body")
+		}
+		media = "application/octet-stream"
+		value = string(raw)
+	}
 	if op.Body == "multipart" {
 		media = "multipart/form-data"
 		parts, ok := body.([]MultipartPart)

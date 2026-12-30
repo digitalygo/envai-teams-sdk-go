@@ -5389,6 +5389,146 @@ type UserToolCreateRequest = ProjectToolCreateRequest
 
 type UserToolUpdateRequest = ProjectToolUpdateRequest
 
+type ReleaseBillingResult struct {
+	ReservationID string `json:"reservation_id"`
+	Status        string `json:"status"`
+}
+
+type SettleBillingResult struct {
+	ReservationID string                  `json:"reservation_id"`
+	Status        string                  `json:"status"`
+	Notices       []InternalBillingNotice `json:"notices"`
+}
+
+type CheckAdmissionBillingResult struct {
+	Allowed bool `json:"allowed"`
+}
+
+type ReceiveElevenLabsCallbackResult struct {
+	Accepted  bool                       `json:"accepted"`
+	Duplicate bool                       `json:"duplicate"`
+	Extra     map[string]json.RawMessage `json:"-"`
+}
+
+func (v *ReceiveElevenLabsCallbackResult) UnmarshalJSON(b []byte) error {
+	type plain ReceiveElevenLabsCallbackResult
+	var out plain
+	if err := json.Unmarshal(b, &out); err != nil {
+		return err
+	}
+	extra, err := unknownFields(b, []string{"accepted", "duplicate"})
+	if err != nil {
+		return err
+	}
+	out.Extra = extra
+	*v = ReceiveElevenLabsCallbackResult(out)
+	return nil
+}
+func (v ReceiveElevenLabsCallbackResult) MarshalJSON() ([]byte, error) {
+	type plain ReceiveElevenLabsCallbackResult
+	return marshalUnknown(plain(v), v.Extra)
+}
+
+type VerifyEmailResult struct {
+	EmailVerified bool `json:"email_verified"`
+}
+
+type SendEmailVerificationResult struct {
+	Message string                     `json:"message"`
+	Extra   map[string]json.RawMessage `json:"-"`
+}
+
+func (v *SendEmailVerificationResult) UnmarshalJSON(b []byte) error {
+	type plain SendEmailVerificationResult
+	var out plain
+	if err := json.Unmarshal(b, &out); err != nil {
+		return err
+	}
+	extra, err := unknownFields(b, []string{"message"})
+	if err != nil {
+		return err
+	}
+	out.Extra = extra
+	*v = SendEmailVerificationResult(out)
+	return nil
+}
+func (v SendEmailVerificationResult) MarshalJSON() ([]byte, error) {
+	type plain SendEmailVerificationResult
+	return marshalUnknown(plain(v), v.Extra)
+}
+
+type ResetPasswordResult struct {
+	Message string                     `json:"message"`
+	Extra   map[string]json.RawMessage `json:"-"`
+}
+
+func (v *ResetPasswordResult) UnmarshalJSON(b []byte) error {
+	type plain ResetPasswordResult
+	var out plain
+	if err := json.Unmarshal(b, &out); err != nil {
+		return err
+	}
+	extra, err := unknownFields(b, []string{"message"})
+	if err != nil {
+		return err
+	}
+	out.Extra = extra
+	*v = ResetPasswordResult(out)
+	return nil
+}
+func (v ResetPasswordResult) MarshalJSON() ([]byte, error) {
+	type plain ResetPasswordResult
+	return marshalUnknown(plain(v), v.Extra)
+}
+
+type ForgotPasswordResult struct {
+	Message string                     `json:"message"`
+	Extra   map[string]json.RawMessage `json:"-"`
+}
+
+func (v *ForgotPasswordResult) UnmarshalJSON(b []byte) error {
+	type plain ForgotPasswordResult
+	var out plain
+	if err := json.Unmarshal(b, &out); err != nil {
+		return err
+	}
+	extra, err := unknownFields(b, []string{"message"})
+	if err != nil {
+		return err
+	}
+	out.Extra = extra
+	*v = ForgotPasswordResult(out)
+	return nil
+}
+func (v ForgotPasswordResult) MarshalJSON() ([]byte, error) {
+	type plain ForgotPasswordResult
+	return marshalUnknown(plain(v), v.Extra)
+}
+
+type GetAuthCsrfResult struct {
+	CsrfToken string                     `json:"csrf_token"`
+	Extra     map[string]json.RawMessage `json:"-"`
+}
+
+func (v *GetAuthCsrfResult) UnmarshalJSON(b []byte) error {
+	type plain GetAuthCsrfResult
+	var out plain
+	if err := json.Unmarshal(b, &out); err != nil {
+		return err
+	}
+	extra, err := unknownFields(b, []string{"csrf_token"})
+	if err != nil {
+		return err
+	}
+	out.Extra = extra
+	*v = GetAuthCsrfResult(out)
+	return nil
+}
+func (v GetAuthCsrfResult) MarshalJSON() ([]byte, error) {
+	type plain GetAuthCsrfResult
+	return marshalUnknown(plain(v), v.Extra)
+}
+
 type CreateWikiSyncRunBody struct {
 	WebhookURL string                     `json:"webhook_url"`
 	Extra      map[string]json.RawMessage `json:"-"`

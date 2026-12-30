@@ -1,5 +1,6 @@
 """Verify exact shared schemas, attributed fixtures, and generated operation inventory."""
 import hashlib
+from collections import Counter
 import json
 import pathlib
 import re
@@ -13,26 +14,7 @@ REQUIRED_OPERATIONS = {
     'getProjectSkill', 'updateProjectSkill', 'deleteProjectSkill',
     'getProjectUsage', 'getProjectLogs', 'recoverChatDictionary',
 }
-EXCLUDED_HUMAN_ADMIN_OPERATIONS = {
-    'getAuthCsrf', 'registerUser', 'registerFromInvitation', 'login', 'forgotPassword',
-    'resetPassword', 'logout', 'getAuthenticatedUser', 'sendEmailVerification',
-    'verifyEmail', 'resolveInvitation', 'acceptInvitation', 'listCompanies',
-    'createCompany', 'getCompany', 'updateCompany', 'deleteCompany', 'getCompanyUsage',
-    'listCompanyMembers', 'updateCompanyMember', 'deleteCompanyMember',
-    'listCompanyInvitations', 'inviteCompanyMember', 'deleteCompanyInvitation',
-    'resendCompanyInvitation', 'listCompanyProjects', 'createProject',
-    'getCompanyBillingWallet', 'listCompanyBillingTransactions',
-    'quoteCompanyBillingTopup', 'createCompanyBillingTopup',
-    'setupCompanyBillingPaymentMethod', 'updateCompanyAutoRecharge',
-    'receiveStripeBillingWebhook', 'getProjectSpendLimit', 'updateProjectSpendLimit',
-    'getApiKeySpendLimit', 'updateApiKeySpendLimit', 'getProject', 'updateProject',
-    'deleteProject', 'listProjectMembers', 'assignProjectMember',
-    'unassignProjectMember', 'listUsers', 'getUser', 'updateUserPlatformRole',
-    'receiveElevenLabsCallback', 'internalWikiDispatch',
-    'internalChatAttachmentResolve', 'checkAdmissionBilling', 'reserveBilling',
-    'settleBilling', 'releaseBilling', 'createChatCron',
-    'listImageGenerations', 'getImageGenerationHistory',
-}
+HUMAN_GUEST_OPERATIONS = {'getAuthCsrf', 'registerUser', 'registerFromInvitation', 'login', 'forgotPassword', 'resetPassword', 'resolveInvitation', 'verifyEmail'}
 API_KEY_STUBS = {'createApiKey', 'listApiKeys', 'deleteApiKey'}
 
 def verify(root):
@@ -45,7 +27,7 @@ def verify(root):
         assert provenance['status'] == 'working-tree snapshot awaiting guarded backend publication'
     else:
         assert re.fullmatch('[0-9a-f]{40}', EXPECTED_CONTRACT_COMMIT)
-    assert provenance['protocol_version'] == 3 and provenance['operations'] == 93
+    assert provenance['protocol_version'] == 3 and provenance['operations'] == 150
     assert provenance['server_operations'] == 150
     sources = provenance['sources']
     assert set(sources) == set(expected_paths), 'Incomplete source inventory'
@@ -62,7 +44,7 @@ def verify(root):
     assert sources['events-v2.json']['git_blob_sha'] == '02b13b23cd06eacd81059d1ed99e0027769d75e4'
     fixtures = provenance['generated_fixtures']
     assert set(fixtures) == {'events-invalid.json', 'events-valid.json', 'operations.json', 'signatures.json',
-                            'sse-cases.json', 'api-cases.json', 'operation-details.json', 'schema-matrix.json', 'openapi.json'}
+                            'sse-cases.json', 'api-cases.json', 'operation-details.json', 'schema-matrix.json', 'openapi.json', 'scoped-api-cases.json'}
     shared = provenance['shared_fixtures']
     expected_shared = {str(p.relative_to(root / 'testdata')) for directory in ('wiki', 'completion-terminal', 'control-plane-http', 'v3-http', 'chat-attachments', 'parity')
                        for p in (root / 'testdata' / directory).glob('*.json')}
@@ -80,10 +62,28 @@ def verify(root):
     expected = json.loads((root / 'testdata/operations.json').read_text())
     allowed = set(json.loads((root / 'scripts/sdk-operations.json').read_text()))
     ids = {op['id'] for op in actual}
-    assert len(allowed) == 93 and len(actual) == 93 and len(expected) == 93
+    assert len(allowed) == 150 and len(actual) == 150 and len(expected) == 150
     assert ids == allowed and REQUIRED_OPERATIONS <= ids
     assert API_KEY_STUBS <= ids
-    assert EXCLUDED_HUMAN_ADMIN_OPERATIONS.isdisjoint(ids)
+    project = set(json.loads((root / 'scripts/project-sdk-operations.json').read_text()))
+    assert len(project) == 93 and project == {op['id'] for op in actual if op['project_surface']}
+    schema = json.loads((root / 'contract/openapi.json').read_text())
+    canonical = {}
+    for path, methods in schema['paths'].items():
+        for method, operation in methods.items():
+            if not isinstance(operation, dict) or 'operationId' not in operation:
+                continue
+            id = operation['operationId']
+            security = operation.get('security', schema.get('security', []))
+            scopes = {name for item in security for name in item}
+            if not scopes:
+                scopes = {'session'} if id in HUMAN_GUEST_OPERATIONS else {'public'}
+            canonical[id] = (method.upper(), path, scopes)
+    assert ids == set(canonical)
+    for op in actual:
+        method, path, scopes = canonical[op['id']]
+        assert (op['method'], op['path'], set(op['scopes'])) == (method, path, scopes), op['id']
+    assert Counter(scope for op in actual for scope in op['scopes']) == Counter({'bearerAuth':84, 'session':100, 'public':9, 'internalServiceBearer':2, 'billingServiceSignature':4})
     assert 'getProjectLogs' in ids
     assert [{k: op[k] for k in ['id', 'method', 'path', 'authenticated']} for op in actual] == expected
     logs = next(op for op in actual if op['id'] == 'getProjectLogs')
@@ -91,4 +91,4 @@ def verify(root):
 
 if __name__ == '__main__':
     verify(pathlib.Path(__file__).resolve().parent.parent)
-    print('All 6 shared contracts, attributed fixtures and 93-operation inventory verified')
+    print('All 6 shared contracts, attributed fixtures and 150-operation scoped inventory verified')

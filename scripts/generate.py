@@ -5,6 +5,11 @@ Loader.add_constructor('tag:yaml.org,2002:int',lambda loader,node:node.value if 
 api=yaml.load((root/'contract/openapi.yaml').read_text(),Loader=Loader)
 schemas=api['components']['schemas']
 allowed_operations=set(json.loads((root/'scripts/sdk-operations.json').read_text()))
+project_operations=set(json.loads((root/'scripts/project-sdk-operations.json').read_text()))
+human_guest_operations={'getAuthCsrf','registerUser','registerFromInvitation','login','forgotPassword','resetPassword','resolveInvitation','verifyEmail'}
+billing_headers={'X-Envai-Billing-Audience','X-Envai-Billing-Timestamp','X-Envai-Billing-Nonce','X-Envai-Billing-Signature'}
+scope_receivers={'session':'HumanSessionClient','public':'PublicCallbackClient','internalServiceBearer':'InternalServiceClient','billingServiceSignature':'BillingServiceClient'}
+
 (root/'contract/openapi.json').write_text(json.dumps(api,indent=2)+'\n')
 # SDK-local compatibility with the deployed /models response: role defaults
 # are required but null when not configured. Preserve the authoritative
@@ -95,10 +100,15 @@ for path,items in api['paths'].items():
   for pp in items.get('parameters',[])+op.get('parameters',[]):
    p=api['components']['parameters'][pp['$ref'].rsplit('/',1)[-1]] if '$ref' in pp else pp
    if p['name'] not in {'X-Envai-Contract-Version','X-Envai-Extensions'}:pars.append(p)
-  auth=op.get('security',api.get('security',[]))!=[]
+  security=op.get('security',api.get('security',[]));auth=security!=[]
+  scopes=['session' if oid in human_guest_operations else 'public'] if not security else [scheme for alternative in security for scheme in alternative]
+  assert all(scope in {'bearerAuth',*scope_receivers} for scope in scopes), ('unhandled authentication scheme',oid,scopes)
   content=op.get('requestBody',{}).get('content',{});bodytype='';bodykind=''
   if 'application/json' in content:bodytype=typ(content['application/json']['schema'],n+'Body');bodykind='json'
   elif 'multipart/form-data' in content:bodytype='[]MultipartPart';bodykind='multipart'
+  elif 'application/octet-stream' in content:bodytype='[]byte';bodykind='raw-binary'
+  else:assert not content, ('unsupported request media',oid,content)
+  if oid=='receiveStripeBillingWebhook':bodytype='[]byte';bodykind='raw-json'
   response=None
   for code,r in op.get('responses',{}).items():
    if str(code).startswith('2'):
@@ -112,28 +122,40 @@ for path,items in api['paths'].items():
    rs=rc['application/json']['schema'];resolved=schemas.get(rs.get('$ref','').rsplit('/',1)[-1],rs)
    if set(resolved.get('properties',{}))=={'data'}:rs=resolved['properties']['data'];unwrap=True
    rt=typ(rs,n+'Result')
-  ops.append({'id':oid,'method':method.upper(),'path':path,'authenticated':auth,'kind':kind,'body':bodykind,'unwrap':unwrap,'parameters':[{'name':p['name'],'in':p['in'],'required':p.get('required',False),'repeated':p.get('schema',{}).get('type')=='array'} for p in pars]})
+  ops.append({'id':oid,'method':method.upper(),'path':path,'authenticated':auth,'scopes':scopes,'project_surface':oid in project_operations,'kind':kind,'body':bodykind,'unwrap':unwrap,'parameters':[{'name':p['name'],'in':p['in'],'required':p.get('required',False),'repeated':p.get('schema',{}).get('type')=='array'} for p in pars]})
   fields=[];calls=[]
   for p in pars:
+   if p['name'] in billing_headers and 'billingServiceSignature' in scopes:continue # signer-owned headers
    t=typ(p['schema'],n+name(p['name'])); f=name(p['name'])
    if p.get('required',False):fields.append('\t'+f+' '+t);calls.append('p["'+p['name']+'"] = req.'+f)
    else:fields.append('\t'+f+' Optional['+t+']');calls.append('if req.'+f+'.Set { p["'+p['name']+'"] = req.'+f+'.Value }')
-  if bodytype:fields.append('\tBody '+bodytype)
-  wrappers.append('type '+n+'Params struct {\n'+'\n'.join(fields)+'\n}\n')
+  fieldbody=fields+(['\tBody '+bodytype] if bodytype else [])
+  wrappers.append('type '+n+'Params struct {\n'+'\n'.join(fieldbody)+'\n}\n')
+  ret='error' if not rt else '('+rt+', error)'
   body='req.Body' if bodytype else 'nil'
-  start='func (c *Client) '+n+'(ctx context.Context, req '+n+'Params) '
-  if kind=='sse':code=start+'(*EventStream, error) { return c.'+('LegacyEvents' if oid.endswith('Legacy') else 'Events')+'(ctx, req.ChatID, StreamOptions{After:req.After.Value}) }\n'
-  else:
-   ret='error' if not rt else '('+rt+', error)'
+  def wrapper(receiver,core,param_type,raw_body=False):
+   start='func (c *'+receiver+') '+n+'(ctx context.Context, req '+param_type+') '
+   if kind=='sse':return start+'(*EventStream, error) { return c.'+('LegacyEvents' if oid.endswith('Legacy') else 'Events')+'(ctx, req.ChatID, StreamOptions{After:req.After.Value}) }\n'
    code=start+ret+' {\n p := map[string]any{}\n'+'\n'.join(calls)+'\n'
-   if kind=='binary':code+='return c.download(ctx, "'+oid+'", p, '+body+')\n}\n'
-   elif not rt:code+='return c.call(ctx, "'+oid+'", p, '+body+', nil)\n}\n'
-   else:code+='var out '+rt+'\nerr := c.call(ctx, "'+oid+'", p, '+body+', &out)\nreturn out, err\n}\n'
-  wrappers.append(code)
-  if 'ProjectTool' in n:
-   old=n.replace('ProjectTool','UserTool')
-   wrappers.append('// Deprecated: use '+n+'. Tools are scoped to the key project, not the user.\ntype '+old+'Params = '+n+'Params\n')
-   wrappers.append('// Deprecated: use '+n+'. This alias uses project scope.\n'+start.replace(n,old)+ret+' { return c.'+n+'(ctx, req) }\n')
+   arg='req.Body' if raw_body else body
+   if kind=='binary':code+='return '+core+'.download(ctx, "'+oid+'", p, '+arg+')\n}\n'
+   elif not rt:code+='return '+core+'.call(ctx, "'+oid+'", p, '+arg+', nil)\n}\n'
+   else:code+='var out '+rt+'\nerr := '+core+'.call(ctx, "'+oid+'", p, '+arg+', &out)\nreturn out, err\n}\n'
+   return code
+  if oid in project_operations:
+   wrappers.append(wrapper('Client','c',n+'Params'))
+   if 'ProjectTool' in n:
+    old=n.replace('ProjectTool','UserTool')
+    start='func (c *Client) '+old+'(ctx context.Context, req '+old+'Params) '
+    wrappers.append('// Deprecated: use '+n+'. Tools are scoped to the key project, not the user.\ntype '+old+'Params = '+n+'Params\n')
+    wrappers.append('// Deprecated: use '+n+'. This alias uses project scope.\n'+start+ret+' { return c.'+n+'(ctx, req) }\n')
+  for scope in scopes:
+   if scope not in scope_receivers:continue
+   receiver=scope_receivers[scope];params_name=n+'Params';raw_body=False
+   if oid=='handleProviderWebhook' and scope=='public':
+    params_name=n+'RawParams';raw_body=True
+    wrappers.append('type '+params_name+' struct {\n'+'\n'.join(fields+['\tBody []byte'])+'\n}\n')
+   wrappers.append(wrapper(receiver,'c.core',params_name,raw_body))
 assert {op["id"] for op in ops} == allowed_operations, "Reviewed SDK operation missing from canonical source"
 while extra:
  n,s=extra.popitem()
@@ -164,7 +186,7 @@ def sample(s,depth=0):
 cases=[]
 for path,methods in api['paths'].items():
  for method,op in methods.items():
-  if not isinstance(op,dict) or op.get('operationId') not in allowed_operations:continue
+  if not isinstance(op,dict) or op.get('operationId') not in project_operations:continue
   oid=op['operationId'];entry={'id':oid,'go_name':name(oid),'parameters':{},'body':None,'status':204,'response':None}
   for pp in op.get('parameters',[]):
    p=api['components']['parameters'][pp['$ref'].rsplit('/',1)[-1]] if '$ref' in pp else pp
@@ -215,6 +237,71 @@ for case in cases:
    row.pop('billing',None);row.pop('usage_cost',None);row.pop('terminal_snapshot',None)
  if case['id']=='getCapabilities':case['response'].update(protocol_version=3,contract_version=3,supported_contract_versions=[2,3],legacy_v2_mode='historical_reads_replay_only')
 (root/'testdata/api-cases.json').write_text(json.dumps(cases,indent=2)+'\n')
+
+# Strict synthetic wire cases for operations not callable through the legacy key surface.
+def scoped_sample(s,depth=0):
+ if depth>20:raise ValueError('recursive scoped fixture')
+ if '$ref' in s:return scoped_sample(schemas[s['$ref'].rsplit('/',1)[-1]],depth+1)
+ if 'const' in s:return s['const']
+ if 'enum' in s:return s['enum'][0]
+ if 'example' in s:return s['example']
+ if 'oneOf' in s:return scoped_sample(s['oneOf'][0],depth+1)
+ if 'anyOf' in s:return scoped_sample(s['anyOf'][0],depth+1)
+ if 'allOf' in s:
+  out={}
+  for x in s['allOf']:out.update(scoped_sample(x,depth+1))
+  return out
+ t=s.get('type')
+ if isinstance(t,list):
+  if 'null' in t:return None
+  t=t[0]
+ if t=='array':return [scoped_sample(s['items'],depth+1) for _ in range(s.get('minItems',0))]
+ if t=='object' or 'properties' in s:return {k:scoped_sample(s['properties'][k],depth+1) for k in s.get('required',[])}
+ if t=='string':
+  formats={'email':'qa@example.invalid','date-time':'2026-01-01T00:00:00Z','date':'2026-01-01','uri':'https://example.invalid/fixture','uuid':'123e4567-e89b-42d3-a456-426614174000'}
+  if s.get('format') in formats:return formats[s['format']]
+  pattern=s.get('pattern','')
+  if pattern:
+   import re
+   m=re.search(r'\^([a-z]+_)',pattern)
+   if m:return m.group(1)+'01ARZ3NDEKTSV4RRFFQ69G5FAV'
+   if 'a-f' in pattern or '0-9' in pattern:
+    m=re.search(r'\{(\d+)\}',pattern)
+    return '1'*(int(m.group(1)) if m else max(1,s.get('minLength',1)))
+  return 'x'*max(7,s.get('minLength',1)) if s.get('maxLength',200)>=max(7,s.get('minLength',1)) else 'x'*s.get('maxLength',1)
+ if t in ['integer','number']:return max(s.get('minimum',0),0)
+ if t=='boolean':return True
+ return {}
+scoped_cases=[]
+for path,methods in api['paths'].items():
+ for method,op in methods.items():
+  if not isinstance(op,dict) or 'operationId' not in op:continue
+  oid=op['operationId']
+  meta=next(x for x in ops if x['id']==oid)
+  for scope in meta['scopes']:
+   if scope=='bearerAuth' or (scope=='session' and oid in {'createImageGeneration','uploadImage'}):continue
+   if oid in project_operations and oid not in {'createApiKey','listApiKeys','deleteApiKey'}:continue
+   entry={'id':oid,'scope':scope,'go_name':name(oid),'parameters':{},'body':None,'status':204,'response':None}
+   for pp in op.get('parameters',[]):
+    p=api['components']['parameters'][pp['$ref'].rsplit('/',1)[-1]] if '$ref' in pp else pp
+    if p.get('required') and p['name'] not in billing_headers and p['name'] not in {'X-Envai-Contract-Version','X-Envai-Extensions'}:entry['parameters'][name(p['name'])]=scoped_sample(p['schema'])
+   content=op.get('requestBody',{}).get('content',{})
+   if 'application/json' in content:entry['body']=scoped_sample(content['application/json']['schema'])
+   if 'application/octet-stream' in content:entry['body']='synthetic-byte-payload'
+   for status,r in op.get('responses',{}).items():
+    if status.startswith('2'):
+     entry['status']=int(status)
+     if 'application/json' in r.get('content',{}):entry['response']=scoped_sample(r['content']['application/json']['schema'])
+     break
+   scoped_cases.append(entry)
+# Conditional schemas require the complete preparation variant; amounts use canonical fixed precision.
+for entry in scoped_cases:
+ if entry['id']=='quoteCompanyBillingTopup':
+  entry['response']['data'].update(credit_amount='100.000000000000',amount_before_tax='100.000000000000')
+ if entry['id']=='internalChatAttachmentResolve':
+  entry['body']={'project_id':'prj_qa','api_key_id':'key_qa','workspace_id':'wsp_qa','chat_id':'cht_qa','message':'synthetic','idempotency_key':'qa-fixture','attachment_ids':[]}
+  entry['response']={'data':{'project_id':'prj_qa','api_key_id':'key_qa','input_id':'cmi_qa','turn_id':'cmpl_qa','message':'synthetic','prepared_input':'synthetic','manifest':[],'accepted':True}}
+(root/'testdata/scoped-api-cases.json').write_text(json.dumps(scoped_cases,indent=2)+'\n')
 
 ev=json.loads((root/'contract/events.json').read_text())['$defs']
 eventmodels=[];switch=[]

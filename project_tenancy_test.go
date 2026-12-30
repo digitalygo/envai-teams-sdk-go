@@ -142,7 +142,7 @@ func TestDeprecatedToolAliasesUseProjectOperations(t *testing.T) {
 }
 
 func TestOnlyReviewedOperationsHaveClientMethods(t *testing.T) {
-	raw, err := os.ReadFile("scripts/sdk-operations.json")
+	raw, err := os.ReadFile("scripts/project-sdk-operations.json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -151,11 +151,11 @@ func TestOnlyReviewedOperationsHaveClientMethods(t *testing.T) {
 		t.Fatal("invalid reviewed inventory")
 	}
 	c := testClient(t, func(http.ResponseWriter, *http.Request) { t.Fatal("unexpected network") })
-	if len(c.operations) != len(allowed) {
+	if len(c.OperationIDs()) != len(allowed) {
 		t.Fatal("unreviewed operation generated")
 	}
 	for _, id := range allowed {
-		if _, ok := c.operations[id]; !ok {
+		if op, ok := c.operations[id]; !ok || !op.ProjectSurface {
 			t.Fatal(id)
 		}
 	}

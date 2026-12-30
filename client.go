@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"net/textproto"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -48,14 +49,16 @@ type RequestObservation struct {
 	Duration  time.Duration
 }
 type operation struct {
-	ID            string      `json:"id"`
-	Method        string      `json:"method"`
-	Path          string      `json:"path"`
-	Authenticated bool        `json:"authenticated"`
-	Kind          string      `json:"kind"`
-	Body          string      `json:"body"`
-	Unwrap        bool        `json:"unwrap"`
-	Parameters    []parameter `json:"parameters"`
+	ID             string      `json:"id"`
+	Method         string      `json:"method"`
+	Path           string      `json:"path"`
+	Authenticated  bool        `json:"authenticated"`
+	Scopes         []string    `json:"scopes"`
+	ProjectSurface bool        `json:"project_surface"`
+	Kind           string      `json:"kind"`
+	Body           string      `json:"body"`
+	Unwrap         bool        `json:"unwrap"`
+	Parameters     []parameter `json:"parameters"`
 }
 type parameter struct {
 	Name     string `json:"name"`
@@ -178,6 +181,7 @@ func New(config Config) (*Client, error) {
 	if config.HTTPClient != nil {
 		*hc = *config.HTTPClient
 	}
+	hc.Jar = nil // Project-key requests never carry ambient human-session cookies.
 	hc.Timeout = 0
 	hc.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 	if config.JWKSURL == "" {
@@ -204,14 +208,21 @@ func New(config Config) (*Client, error) {
 
 func (c *Client) OperationIDs() []string {
 	list := make([]string, 0, len(c.operations))
-	for id := range c.operations {
-		list = append(list, id)
+	for id, op := range c.operations {
+		if op.ProjectSurface {
+			list = append(list, id)
+		}
 	}
+	slices.Sort(list)
 	return list
 }
 func (c *Client) requestURL(op operation, params map[string]any) (string, error) {
+	return c.requestURLMode(op, params, false)
+}
+
+func (c *Client) requestURLMode(op operation, params map[string]any, scoped bool) (string, error) {
 	path := op.Path
-	if atpOperation(op) {
+	if !scoped && atpOperation(op) {
 		path = strings.TrimPrefix(path, "/atp/v3")
 		if !c.config.LegacyReadOnly && !strings.HasSuffix(op.ID, "Legacy") {
 			path = "/atp/v3" + path
@@ -223,6 +234,9 @@ func (c *Client) requestURL(op operation, params map[string]any) (string, error)
 		allowed[p.Name] = true
 		v, exists := params[p.Name]
 		if p.Required && (!exists || v == nil || fmt.Sprint(v) == "") {
+			if scoped && slices.Contains(op.Scopes, "billingServiceSignature") && isBillingSignatureHeader(p.Name) {
+				continue
+			}
 			return "", fmt.Errorf("envai: required parameter %s missing", p.Name)
 		}
 		if !exists {
@@ -269,10 +283,15 @@ func (c *Client) requestURL(op operation, params map[string]any) (string, error)
 	if op.ID == "getJwks" {
 		return c.config.JWKSURL, nil
 	}
-	u.Path = c.base.Path + path
+	basePath, escapedBase := c.base.Path, c.base.EscapedPath()
+	if scoped && slices.Contains(op.Scopes, "billingServiceSignature") {
+		basePath = ""
+		escapedBase = ""
+	}
+	u.Path = basePath + path
 	u.RawPath = ""
 	if strings.Contains(path, "%") {
-		raw := c.base.EscapedPath() + path
+		raw := escapedBase + path
 		decoded, err := url.PathUnescape(raw)
 		if err != nil {
 			return "", err
@@ -329,6 +348,9 @@ func (c *Client) do(ctx context.Context, id string, params map[string]any, body 
 	op, ok := c.operations[id]
 	if !ok {
 		return nil, errors.New("envai: unknown operation")
+	}
+	if !op.ProjectSurface {
+		return nil, &LocalUnsupportedError{Reason: "operation requires a separately scoped SDK client"}
 	}
 	if op.Path == "/api-keys" || strings.HasPrefix(op.Path, "/api-keys/") {
 		return nil, ErrAPIKeyManagementUnsupported

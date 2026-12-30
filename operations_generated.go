@@ -5,6 +5,15 @@ import (
 	"encoding/json"
 )
 
+type AcknowledgeImageGenerationNotificationParams struct {
+}
+
+func (c *PublicCallbackClient) AcknowledgeImageGenerationNotification(ctx context.Context, req AcknowledgeImageGenerationNotificationParams) error {
+	p := map[string]any{}
+
+	return c.core.call(ctx, "acknowledgeImageGenerationNotification", p, nil, nil)
+}
+
 type DeliverWorkflowResultParams struct {
 	ChatID string
 	Body   NativeDeliveryRequest
@@ -236,6 +245,14 @@ func (c *Client) HealthCheck(ctx context.Context, req HealthCheckParams) (Health
 	return out, err
 }
 
+func (c *PublicCallbackClient) HealthCheck(ctx context.Context, req HealthCheckParams) (HealthCheckResult, error) {
+	p := map[string]any{}
+
+	var out HealthCheckResult
+	err := c.core.call(ctx, "healthCheck", p, nil, &out)
+	return out, err
+}
+
 type GetJWKSParams struct {
 }
 
@@ -244,6 +261,14 @@ func (c *Client) GetJWKS(ctx context.Context, req GetJWKSParams) (JWKSDocument, 
 
 	var out JWKSDocument
 	err := c.call(ctx, "getJwks", p, nil, &out)
+	return out, err
+}
+
+func (c *PublicCallbackClient) GetJWKS(ctx context.Context, req GetJWKSParams) (JWKSDocument, error) {
+	p := map[string]any{}
+
+	var out JWKSDocument
+	err := c.core.call(ctx, "getJwks", p, nil, &out)
 	return out, err
 }
 
@@ -262,6 +287,16 @@ func (c *Client) CreateWorkspace(ctx context.Context, req CreateWorkspaceParams)
 	return out, err
 }
 
+func (c *HumanSessionClient) CreateWorkspace(ctx context.Context, req CreateWorkspaceParams) (Workspace, error) {
+	p := map[string]any{}
+	if req.XEnvaiProjectID.Set {
+		p["X-Envai-Project-Id"] = req.XEnvaiProjectID.Value
+	}
+	var out Workspace
+	err := c.core.call(ctx, "createWorkspace", p, req.Body, &out)
+	return out, err
+}
+
 type ListWorkspacesParams struct {
 	XEnvaiProjectID Optional[string]
 }
@@ -276,6 +311,16 @@ func (c *Client) ListWorkspaces(ctx context.Context, req ListWorkspacesParams) (
 	return out, err
 }
 
+func (c *HumanSessionClient) ListWorkspaces(ctx context.Context, req ListWorkspacesParams) ([]Workspace, error) {
+	p := map[string]any{}
+	if req.XEnvaiProjectID.Set {
+		p["X-Envai-Project-Id"] = req.XEnvaiProjectID.Value
+	}
+	var out []Workspace
+	err := c.core.call(ctx, "listWorkspaces", p, nil, &out)
+	return out, err
+}
+
 type GetWorkspaceParams struct {
 	WorkspaceID string
 }
@@ -285,6 +330,14 @@ func (c *Client) GetWorkspace(ctx context.Context, req GetWorkspaceParams) (Work
 	p["workspace_id"] = req.WorkspaceID
 	var out Workspace
 	err := c.call(ctx, "getWorkspace", p, nil, &out)
+	return out, err
+}
+
+func (c *HumanSessionClient) GetWorkspace(ctx context.Context, req GetWorkspaceParams) (Workspace, error) {
+	p := map[string]any{}
+	p["workspace_id"] = req.WorkspaceID
+	var out Workspace
+	err := c.core.call(ctx, "getWorkspace", p, nil, &out)
 	return out, err
 }
 
@@ -301,6 +354,14 @@ func (c *Client) UpdateWorkspace(ctx context.Context, req UpdateWorkspaceParams)
 	return out, err
 }
 
+func (c *HumanSessionClient) UpdateWorkspace(ctx context.Context, req UpdateWorkspaceParams) (Workspace, error) {
+	p := map[string]any{}
+	p["workspace_id"] = req.WorkspaceID
+	var out Workspace
+	err := c.core.call(ctx, "updateWorkspace", p, req.Body, &out)
+	return out, err
+}
+
 type DeleteWorkspaceParams struct {
 	WorkspaceID string
 }
@@ -310,6 +371,14 @@ func (c *Client) DeleteWorkspace(ctx context.Context, req DeleteWorkspaceParams)
 	p["workspace_id"] = req.WorkspaceID
 	var out CleanupResult
 	err := c.call(ctx, "deleteWorkspace", p, nil, &out)
+	return out, err
+}
+
+func (c *HumanSessionClient) DeleteWorkspace(ctx context.Context, req DeleteWorkspaceParams) (CleanupResult, error) {
+	p := map[string]any{}
+	p["workspace_id"] = req.WorkspaceID
+	var out CleanupResult
+	err := c.core.call(ctx, "deleteWorkspace", p, nil, &out)
 	return out, err
 }
 
@@ -336,6 +405,16 @@ func (c *Client) CreateUserTool(ctx context.Context, req CreateUserToolParams) (
 	return c.CreateProjectTool(ctx, req)
 }
 
+func (c *HumanSessionClient) CreateProjectTool(ctx context.Context, req CreateProjectToolParams) (ProjectTool, error) {
+	p := map[string]any{}
+	if req.XEnvaiProjectID.Set {
+		p["X-Envai-Project-Id"] = req.XEnvaiProjectID.Value
+	}
+	var out ProjectTool
+	err := c.core.call(ctx, "createProjectTool", p, req.Body, &out)
+	return out, err
+}
+
 type ListProjectToolsParams struct {
 	XEnvaiProjectID Optional[string]
 }
@@ -356,6 +435,16 @@ type ListUserToolsParams = ListProjectToolsParams
 // Deprecated: use ListProjectTools. This alias uses project scope.
 func (c *Client) ListUserTools(ctx context.Context, req ListUserToolsParams) ([]ProjectTool, error) {
 	return c.ListProjectTools(ctx, req)
+}
+
+func (c *HumanSessionClient) ListProjectTools(ctx context.Context, req ListProjectToolsParams) ([]ProjectTool, error) {
+	p := map[string]any{}
+	if req.XEnvaiProjectID.Set {
+		p["X-Envai-Project-Id"] = req.XEnvaiProjectID.Value
+	}
+	var out []ProjectTool
+	err := c.core.call(ctx, "listProjectTools", p, nil, &out)
+	return out, err
 }
 
 type GetProjectToolParams struct {
@@ -380,6 +469,17 @@ type GetUserToolParams = GetProjectToolParams
 // Deprecated: use GetProjectTool. This alias uses project scope.
 func (c *Client) GetUserTool(ctx context.Context, req GetUserToolParams) (ProjectTool, error) {
 	return c.GetProjectTool(ctx, req)
+}
+
+func (c *HumanSessionClient) GetProjectTool(ctx context.Context, req GetProjectToolParams) (ProjectTool, error) {
+	p := map[string]any{}
+	p["name"] = req.Name
+	if req.XEnvaiProjectID.Set {
+		p["X-Envai-Project-Id"] = req.XEnvaiProjectID.Value
+	}
+	var out ProjectTool
+	err := c.core.call(ctx, "getProjectTool", p, nil, &out)
+	return out, err
 }
 
 type UpdateProjectToolParams struct {
@@ -407,6 +507,17 @@ func (c *Client) UpdateUserTool(ctx context.Context, req UpdateUserToolParams) (
 	return c.UpdateProjectTool(ctx, req)
 }
 
+func (c *HumanSessionClient) UpdateProjectTool(ctx context.Context, req UpdateProjectToolParams) (ProjectTool, error) {
+	p := map[string]any{}
+	p["name"] = req.Name
+	if req.XEnvaiProjectID.Set {
+		p["X-Envai-Project-Id"] = req.XEnvaiProjectID.Value
+	}
+	var out ProjectTool
+	err := c.core.call(ctx, "updateProjectTool", p, req.Body, &out)
+	return out, err
+}
+
 type DeleteProjectToolParams struct {
 	Name            string
 	XEnvaiProjectID Optional[string]
@@ -429,6 +540,15 @@ func (c *Client) DeleteUserTool(ctx context.Context, req DeleteUserToolParams) e
 	return c.DeleteProjectTool(ctx, req)
 }
 
+func (c *HumanSessionClient) DeleteProjectTool(ctx context.Context, req DeleteProjectToolParams) error {
+	p := map[string]any{}
+	p["name"] = req.Name
+	if req.XEnvaiProjectID.Set {
+		p["X-Envai-Project-Id"] = req.XEnvaiProjectID.Value
+	}
+	return c.core.call(ctx, "deleteProjectTool", p, nil, nil)
+}
+
 type CreateChatParams struct {
 	WorkspaceID string
 	Body        ChatCreateRequest
@@ -439,6 +559,14 @@ func (c *Client) CreateChat(ctx context.Context, req CreateChatParams) (Chat, er
 	p["workspace_id"] = req.WorkspaceID
 	var out Chat
 	err := c.call(ctx, "createChat", p, req.Body, &out)
+	return out, err
+}
+
+func (c *HumanSessionClient) CreateChat(ctx context.Context, req CreateChatParams) (Chat, error) {
+	p := map[string]any{}
+	p["workspace_id"] = req.WorkspaceID
+	var out Chat
+	err := c.core.call(ctx, "createChat", p, req.Body, &out)
 	return out, err
 }
 
@@ -454,6 +582,14 @@ func (c *Client) ListChats(ctx context.Context, req ListChatsParams) ([]Chat, er
 	return out, err
 }
 
+func (c *HumanSessionClient) ListChats(ctx context.Context, req ListChatsParams) ([]Chat, error) {
+	p := map[string]any{}
+	p["workspace_id"] = req.WorkspaceID
+	var out []Chat
+	err := c.core.call(ctx, "listChats", p, nil, &out)
+	return out, err
+}
+
 type GetChatParams struct {
 	WorkspaceID string
 	ChatID      string
@@ -465,6 +601,15 @@ func (c *Client) GetChat(ctx context.Context, req GetChatParams) (Chat, error) {
 	p["chat_id"] = req.ChatID
 	var out Chat
 	err := c.call(ctx, "getChat", p, nil, &out)
+	return out, err
+}
+
+func (c *HumanSessionClient) GetChat(ctx context.Context, req GetChatParams) (Chat, error) {
+	p := map[string]any{}
+	p["workspace_id"] = req.WorkspaceID
+	p["chat_id"] = req.ChatID
+	var out Chat
+	err := c.core.call(ctx, "getChat", p, nil, &out)
 	return out, err
 }
 
@@ -483,6 +628,15 @@ func (c *Client) UpdateChat(ctx context.Context, req UpdateChatParams) (Chat, er
 	return out, err
 }
 
+func (c *HumanSessionClient) UpdateChat(ctx context.Context, req UpdateChatParams) (Chat, error) {
+	p := map[string]any{}
+	p["workspace_id"] = req.WorkspaceID
+	p["chat_id"] = req.ChatID
+	var out Chat
+	err := c.core.call(ctx, "updateChat", p, req.Body, &out)
+	return out, err
+}
+
 type DeleteChatParams struct {
 	WorkspaceID string
 	ChatID      string
@@ -494,6 +648,15 @@ func (c *Client) DeleteChat(ctx context.Context, req DeleteChatParams) (CleanupR
 	p["chat_id"] = req.ChatID
 	var out CleanupResult
 	err := c.call(ctx, "deleteChat", p, nil, &out)
+	return out, err
+}
+
+func (c *HumanSessionClient) DeleteChat(ctx context.Context, req DeleteChatParams) (CleanupResult, error) {
+	p := map[string]any{}
+	p["workspace_id"] = req.WorkspaceID
+	p["chat_id"] = req.ChatID
+	var out CleanupResult
+	err := c.core.call(ctx, "deleteChat", p, nil, &out)
 	return out, err
 }
 
@@ -535,6 +698,33 @@ func (c *Client) ListCompletions(ctx context.Context, req ListCompletionsParams)
 	return out, err
 }
 
+func (c *HumanSessionClient) ListCompletions(ctx context.Context, req ListCompletionsParams) (CompletionCollection, error) {
+	p := map[string]any{}
+	p["workspace_id"] = req.WorkspaceID
+	p["chat_id"] = req.ChatID
+	if req.Status.Set {
+		p["status"] = req.Status.Value
+	}
+	if req.ModelOrchestrator.Set {
+		p["model_orchestrator"] = req.ModelOrchestrator.Value
+	}
+	if req.StartedAtFrom.Set {
+		p["started_at[from]"] = req.StartedAtFrom.Value
+	}
+	if req.StartedAtTo.Set {
+		p["started_at[to]"] = req.StartedAtTo.Value
+	}
+	if req.Page.Set {
+		p["page"] = req.Page.Value
+	}
+	if req.PerPage.Set {
+		p["per_page"] = req.PerPage.Value
+	}
+	var out CompletionCollection
+	err := c.core.call(ctx, "listCompletions", p, nil, &out)
+	return out, err
+}
+
 type GetCompletionParams struct {
 	WorkspaceID  string
 	ChatID       string
@@ -548,6 +738,16 @@ func (c *Client) GetCompletion(ctx context.Context, req GetCompletionParams) (Co
 	p["completion_id"] = req.CompletionID
 	var out Completion
 	err := c.call(ctx, "getCompletion", p, nil, &out)
+	return out, err
+}
+
+func (c *HumanSessionClient) GetCompletion(ctx context.Context, req GetCompletionParams) (Completion, error) {
+	p := map[string]any{}
+	p["workspace_id"] = req.WorkspaceID
+	p["chat_id"] = req.ChatID
+	p["completion_id"] = req.CompletionID
+	var out Completion
+	err := c.core.call(ctx, "getCompletion", p, nil, &out)
 	return out, err
 }
 
@@ -575,6 +775,23 @@ func (c *Client) ListChatCrons(ctx context.Context, req ListChatCronsParams) ([]
 	return out, err
 }
 
+func (c *HumanSessionClient) ListChatCrons(ctx context.Context, req ListChatCronsParams) ([]ChatCron, error) {
+	p := map[string]any{}
+	p["workspace_id"] = req.WorkspaceID
+	if req.XEnvaiProjectID.Set {
+		p["X-Envai-Project-Id"] = req.XEnvaiProjectID.Value
+	}
+	if req.OriginChatID.Set {
+		p["origin_chat_id"] = req.OriginChatID.Value
+	}
+	if req.Status.Set {
+		p["status"] = req.Status.Value
+	}
+	var out []ChatCron
+	err := c.core.call(ctx, "listChatCrons", p, nil, &out)
+	return out, err
+}
+
 type GetChatCronParams struct {
 	WorkspaceID     string
 	XEnvaiProjectID Optional[string]
@@ -590,6 +807,18 @@ func (c *Client) GetChatCron(ctx context.Context, req GetChatCronParams) (ChatCr
 	p["cron_id"] = req.CronID
 	var out ChatCron
 	err := c.call(ctx, "getChatCron", p, nil, &out)
+	return out, err
+}
+
+func (c *HumanSessionClient) GetChatCron(ctx context.Context, req GetChatCronParams) (ChatCron, error) {
+	p := map[string]any{}
+	p["workspace_id"] = req.WorkspaceID
+	if req.XEnvaiProjectID.Set {
+		p["X-Envai-Project-Id"] = req.XEnvaiProjectID.Value
+	}
+	p["cron_id"] = req.CronID
+	var out ChatCron
+	err := c.core.call(ctx, "getChatCron", p, nil, &out)
 	return out, err
 }
 
@@ -612,6 +841,18 @@ func (c *Client) UpdateChatCron(ctx context.Context, req UpdateChatCronParams) (
 	return out, err
 }
 
+func (c *HumanSessionClient) UpdateChatCron(ctx context.Context, req UpdateChatCronParams) (ChatCron, error) {
+	p := map[string]any{}
+	p["workspace_id"] = req.WorkspaceID
+	if req.XEnvaiProjectID.Set {
+		p["X-Envai-Project-Id"] = req.XEnvaiProjectID.Value
+	}
+	p["cron_id"] = req.CronID
+	var out ChatCron
+	err := c.core.call(ctx, "updateChatCron", p, req.Body, &out)
+	return out, err
+}
+
 type DeleteChatCronParams struct {
 	WorkspaceID     string
 	XEnvaiProjectID Optional[string]
@@ -628,6 +869,16 @@ func (c *Client) DeleteChatCron(ctx context.Context, req DeleteChatCronParams) e
 	return c.call(ctx, "deleteChatCron", p, nil, nil)
 }
 
+func (c *HumanSessionClient) DeleteChatCron(ctx context.Context, req DeleteChatCronParams) error {
+	p := map[string]any{}
+	p["workspace_id"] = req.WorkspaceID
+	if req.XEnvaiProjectID.Set {
+		p["X-Envai-Project-Id"] = req.XEnvaiProjectID.Value
+	}
+	p["cron_id"] = req.CronID
+	return c.core.call(ctx, "deleteChatCron", p, nil, nil)
+}
+
 type IndexWorkspaceFilesParams struct {
 	WorkspaceID string
 	Path        string
@@ -639,6 +890,15 @@ func (c *Client) IndexWorkspaceFiles(ctx context.Context, req IndexWorkspaceFile
 	p["path"] = req.Path
 	var out WorkspaceFile
 	err := c.call(ctx, "indexWorkspaceFiles", p, nil, &out)
+	return out, err
+}
+
+func (c *HumanSessionClient) IndexWorkspaceFiles(ctx context.Context, req IndexWorkspaceFilesParams) (WorkspaceFile, error) {
+	p := map[string]any{}
+	p["workspace_id"] = req.WorkspaceID
+	p["path"] = req.Path
+	var out WorkspaceFile
+	err := c.core.call(ctx, "indexWorkspaceFiles", p, nil, &out)
 	return out, err
 }
 
@@ -655,6 +915,14 @@ func (c *Client) CreateWorkspaceFile(ctx context.Context, req CreateWorkspaceFil
 	return out, err
 }
 
+func (c *HumanSessionClient) CreateWorkspaceFile(ctx context.Context, req CreateWorkspaceFileParams) (WorkspaceFile, error) {
+	p := map[string]any{}
+	p["workspace_id"] = req.WorkspaceID
+	var out WorkspaceFile
+	err := c.core.call(ctx, "createWorkspaceFile", p, req.Body, &out)
+	return out, err
+}
+
 type UpdateWorkspaceFileParams struct {
 	WorkspaceID string
 	Body        WorkspaceFileRequest
@@ -665,6 +933,14 @@ func (c *Client) UpdateWorkspaceFile(ctx context.Context, req UpdateWorkspaceFil
 	p["workspace_id"] = req.WorkspaceID
 	var out WorkspaceFile
 	err := c.call(ctx, "updateWorkspaceFile", p, req.Body, &out)
+	return out, err
+}
+
+func (c *HumanSessionClient) UpdateWorkspaceFile(ctx context.Context, req UpdateWorkspaceFileParams) (WorkspaceFile, error) {
+	p := map[string]any{}
+	p["workspace_id"] = req.WorkspaceID
+	var out WorkspaceFile
+	err := c.core.call(ctx, "updateWorkspaceFile", p, req.Body, &out)
 	return out, err
 }
 
@@ -684,6 +960,16 @@ func (c *Client) DeleteWorkspaceFile(ctx context.Context, req DeleteWorkspaceFil
 	return c.call(ctx, "deleteWorkspaceFile", p, nil, nil)
 }
 
+func (c *HumanSessionClient) DeleteWorkspaceFile(ctx context.Context, req DeleteWorkspaceFileParams) error {
+	p := map[string]any{}
+	p["workspace_id"] = req.WorkspaceID
+	p["path"] = req.Path
+	if req.Recursive.Set {
+		p["recursive"] = req.Recursive.Value
+	}
+	return c.core.call(ctx, "deleteWorkspaceFile", p, nil, nil)
+}
+
 type DownloadWorkspaceFileParams struct {
 	WorkspaceID string
 	Path        string
@@ -696,6 +982,13 @@ func (c *Client) DownloadWorkspaceFile(ctx context.Context, req DownloadWorkspac
 	return c.download(ctx, "downloadWorkspaceFile", p, nil)
 }
 
+func (c *HumanSessionClient) DownloadWorkspaceFile(ctx context.Context, req DownloadWorkspaceFileParams) (*Download, error) {
+	p := map[string]any{}
+	p["workspace_id"] = req.WorkspaceID
+	p["path"] = req.Path
+	return c.core.download(ctx, "downloadWorkspaceFile", p, nil)
+}
+
 type ConvertWorkspaceFileToPDFParams struct {
 	WorkspaceID string
 	Body        ConvertToPDFRequest
@@ -705,6 +998,12 @@ func (c *Client) ConvertWorkspaceFileToPDF(ctx context.Context, req ConvertWorks
 	p := map[string]any{}
 	p["workspace_id"] = req.WorkspaceID
 	return c.download(ctx, "convertWorkspaceFileToPdf", p, req.Body)
+}
+
+func (c *HumanSessionClient) ConvertWorkspaceFileToPDF(ctx context.Context, req ConvertWorkspaceFileToPDFParams) (*Download, error) {
+	p := map[string]any{}
+	p["workspace_id"] = req.WorkspaceID
+	return c.core.download(ctx, "convertWorkspaceFileToPdf", p, req.Body)
 }
 
 type CreateAgentParams struct {
@@ -722,6 +1021,16 @@ func (c *Client) CreateAgent(ctx context.Context, req CreateAgentParams) (Agent,
 	return out, err
 }
 
+func (c *HumanSessionClient) CreateAgent(ctx context.Context, req CreateAgentParams) (Agent, error) {
+	p := map[string]any{}
+	if req.XEnvaiProjectID.Set {
+		p["X-Envai-Project-Id"] = req.XEnvaiProjectID.Value
+	}
+	var out Agent
+	err := c.core.call(ctx, "createAgent", p, req.Body, &out)
+	return out, err
+}
+
 type ListAgentsParams struct {
 	XEnvaiProjectID Optional[string]
 }
@@ -736,6 +1045,16 @@ func (c *Client) ListAgents(ctx context.Context, req ListAgentsParams) ([]Agent,
 	return out, err
 }
 
+func (c *HumanSessionClient) ListAgents(ctx context.Context, req ListAgentsParams) ([]Agent, error) {
+	p := map[string]any{}
+	if req.XEnvaiProjectID.Set {
+		p["X-Envai-Project-Id"] = req.XEnvaiProjectID.Value
+	}
+	var out []Agent
+	err := c.core.call(ctx, "listAgents", p, nil, &out)
+	return out, err
+}
+
 type GetAgentParams struct {
 	AgentID string
 }
@@ -745,6 +1064,14 @@ func (c *Client) GetAgent(ctx context.Context, req GetAgentParams) (Agent, error
 	p["agent_id"] = req.AgentID
 	var out Agent
 	err := c.call(ctx, "getAgent", p, nil, &out)
+	return out, err
+}
+
+func (c *HumanSessionClient) GetAgent(ctx context.Context, req GetAgentParams) (Agent, error) {
+	p := map[string]any{}
+	p["agent_id"] = req.AgentID
+	var out Agent
+	err := c.core.call(ctx, "getAgent", p, nil, &out)
 	return out, err
 }
 
@@ -761,6 +1088,14 @@ func (c *Client) UpdateAgent(ctx context.Context, req UpdateAgentParams) (Agent,
 	return out, err
 }
 
+func (c *HumanSessionClient) UpdateAgent(ctx context.Context, req UpdateAgentParams) (Agent, error) {
+	p := map[string]any{}
+	p["agent_id"] = req.AgentID
+	var out Agent
+	err := c.core.call(ctx, "updateAgent", p, req.Body, &out)
+	return out, err
+}
+
 type DeleteAgentParams struct {
 	AgentID string
 }
@@ -769,6 +1104,12 @@ func (c *Client) DeleteAgent(ctx context.Context, req DeleteAgentParams) error {
 	p := map[string]any{}
 	p["agent_id"] = req.AgentID
 	return c.call(ctx, "deleteAgent", p, nil, nil)
+}
+
+func (c *HumanSessionClient) DeleteAgent(ctx context.Context, req DeleteAgentParams) error {
+	p := map[string]any{}
+	p["agent_id"] = req.AgentID
+	return c.core.call(ctx, "deleteAgent", p, nil, nil)
 }
 
 type CreateTeamParams struct {
@@ -786,6 +1127,16 @@ func (c *Client) CreateTeam(ctx context.Context, req CreateTeamParams) (Team, er
 	return out, err
 }
 
+func (c *HumanSessionClient) CreateTeam(ctx context.Context, req CreateTeamParams) (Team, error) {
+	p := map[string]any{}
+	if req.XEnvaiProjectID.Set {
+		p["X-Envai-Project-Id"] = req.XEnvaiProjectID.Value
+	}
+	var out Team
+	err := c.core.call(ctx, "createTeam", p, req.Body, &out)
+	return out, err
+}
+
 type ListTeamsParams struct {
 	XEnvaiProjectID Optional[string]
 }
@@ -800,6 +1151,16 @@ func (c *Client) ListTeams(ctx context.Context, req ListTeamsParams) ([]Team, er
 	return out, err
 }
 
+func (c *HumanSessionClient) ListTeams(ctx context.Context, req ListTeamsParams) ([]Team, error) {
+	p := map[string]any{}
+	if req.XEnvaiProjectID.Set {
+		p["X-Envai-Project-Id"] = req.XEnvaiProjectID.Value
+	}
+	var out []Team
+	err := c.core.call(ctx, "listTeams", p, nil, &out)
+	return out, err
+}
+
 type GetTeamParams struct {
 	TeamID string
 }
@@ -809,6 +1170,14 @@ func (c *Client) GetTeam(ctx context.Context, req GetTeamParams) (Team, error) {
 	p["team_id"] = req.TeamID
 	var out Team
 	err := c.call(ctx, "getTeam", p, nil, &out)
+	return out, err
+}
+
+func (c *HumanSessionClient) GetTeam(ctx context.Context, req GetTeamParams) (Team, error) {
+	p := map[string]any{}
+	p["team_id"] = req.TeamID
+	var out Team
+	err := c.core.call(ctx, "getTeam", p, nil, &out)
 	return out, err
 }
 
@@ -825,6 +1194,14 @@ func (c *Client) UpdateTeam(ctx context.Context, req UpdateTeamParams) (Team, er
 	return out, err
 }
 
+func (c *HumanSessionClient) UpdateTeam(ctx context.Context, req UpdateTeamParams) (Team, error) {
+	p := map[string]any{}
+	p["team_id"] = req.TeamID
+	var out Team
+	err := c.core.call(ctx, "updateTeam", p, req.Body, &out)
+	return out, err
+}
+
 type DeleteTeamParams struct {
 	TeamID string
 }
@@ -833,6 +1210,12 @@ func (c *Client) DeleteTeam(ctx context.Context, req DeleteTeamParams) error {
 	p := map[string]any{}
 	p["team_id"] = req.TeamID
 	return c.call(ctx, "deleteTeam", p, nil, nil)
+}
+
+func (c *HumanSessionClient) DeleteTeam(ctx context.Context, req DeleteTeamParams) error {
+	p := map[string]any{}
+	p["team_id"] = req.TeamID
+	return c.core.call(ctx, "deleteTeam", p, nil, nil)
 }
 
 type ListModelsParams struct {
@@ -846,6 +1229,16 @@ func (c *Client) ListModels(ctx context.Context, req ListModelsParams) (ModelLis
 	}
 	var out ModelList
 	err := c.call(ctx, "listModels", p, nil, &out)
+	return out, err
+}
+
+func (c *HumanSessionClient) ListModels(ctx context.Context, req ListModelsParams) (ModelList, error) {
+	p := map[string]any{}
+	if req.XEnvaiProjectID.Set {
+		p["X-Envai-Project-Id"] = req.XEnvaiProjectID.Value
+	}
+	var out ModelList
+	err := c.core.call(ctx, "listModels", p, nil, &out)
 	return out, err
 }
 
@@ -864,6 +1257,16 @@ func (c *Client) CreateAPIKey(ctx context.Context, req CreateAPIKeyParams) (json
 	return out, err
 }
 
+func (c *HumanSessionClient) CreateAPIKey(ctx context.Context, req CreateAPIKeyParams) (json.RawMessage, error) {
+	p := map[string]any{}
+	if req.XEnvaiProjectID.Set {
+		p["X-Envai-Project-Id"] = req.XEnvaiProjectID.Value
+	}
+	var out json.RawMessage
+	err := c.core.call(ctx, "createApiKey", p, req.Body, &out)
+	return out, err
+}
+
 type ListAPIKeysParams struct {
 	XEnvaiProjectID Optional[string]
 }
@@ -875,6 +1278,16 @@ func (c *Client) ListAPIKeys(ctx context.Context, req ListAPIKeysParams) ([]APIK
 	}
 	var out []APIKey
 	err := c.call(ctx, "listApiKeys", p, nil, &out)
+	return out, err
+}
+
+func (c *HumanSessionClient) ListAPIKeys(ctx context.Context, req ListAPIKeysParams) ([]APIKey, error) {
+	p := map[string]any{}
+	if req.XEnvaiProjectID.Set {
+		p["X-Envai-Project-Id"] = req.XEnvaiProjectID.Value
+	}
+	var out []APIKey
+	err := c.core.call(ctx, "listApiKeys", p, nil, &out)
 	return out, err
 }
 
@@ -892,6 +1305,15 @@ func (c *Client) DeleteAPIKey(ctx context.Context, req DeleteAPIKeyParams) error
 	return c.call(ctx, "deleteApiKey", p, nil, nil)
 }
 
+func (c *HumanSessionClient) DeleteAPIKey(ctx context.Context, req DeleteAPIKeyParams) error {
+	p := map[string]any{}
+	p["key_id"] = req.KeyID
+	if req.XEnvaiProjectID.Set {
+		p["X-Envai-Project-Id"] = req.XEnvaiProjectID.Value
+	}
+	return c.core.call(ctx, "deleteApiKey", p, nil, nil)
+}
+
 type TestGenerateImageParams struct {
 	Body []MultipartPart
 }
@@ -901,6 +1323,52 @@ func (c *Client) TestGenerateImage(ctx context.Context, req TestGenerateImagePar
 
 	var out TestGenerateImageResult
 	err := c.call(ctx, "testGenerateImage", p, req.Body, &out)
+	return out, err
+}
+
+func (c *PublicCallbackClient) TestGenerateImage(ctx context.Context, req TestGenerateImageParams) (TestGenerateImageResult, error) {
+	p := map[string]any{}
+
+	var out TestGenerateImageResult
+	err := c.core.call(ctx, "testGenerateImage", p, req.Body, &out)
+	return out, err
+}
+
+type ListImageGenerationsParams struct {
+	XEnvaiProjectID Optional[string]
+	Status          Optional[string]
+	Model           Optional[string]
+	CreatedAfter    Optional[string]
+	CreatedBefore   Optional[string]
+	Cursor          Optional[string]
+	PerPage         Optional[int64]
+}
+
+func (c *HumanSessionClient) ListImageGenerations(ctx context.Context, req ListImageGenerationsParams) (ImageGenerationSummaryListResource, error) {
+	p := map[string]any{}
+	if req.XEnvaiProjectID.Set {
+		p["X-Envai-Project-Id"] = req.XEnvaiProjectID.Value
+	}
+	if req.Status.Set {
+		p["status"] = req.Status.Value
+	}
+	if req.Model.Set {
+		p["model"] = req.Model.Value
+	}
+	if req.CreatedAfter.Set {
+		p["created_after"] = req.CreatedAfter.Value
+	}
+	if req.CreatedBefore.Set {
+		p["created_before"] = req.CreatedBefore.Value
+	}
+	if req.Cursor.Set {
+		p["cursor"] = req.Cursor.Value
+	}
+	if req.PerPage.Set {
+		p["per_page"] = req.PerPage.Value
+	}
+	var out ImageGenerationSummaryListResource
+	err := c.core.call(ctx, "listImageGenerations", p, nil, &out)
 	return out, err
 }
 
@@ -916,6 +1384,16 @@ func (c *Client) CreateImageGeneration(ctx context.Context, req CreateImageGener
 	}
 	var out ImageGenerationAcceptedRecord
 	err := c.call(ctx, "createImageGeneration", p, req.Body, &out)
+	return out, err
+}
+
+func (c *HumanSessionClient) CreateImageGeneration(ctx context.Context, req CreateImageGenerationParams) (ImageGenerationAcceptedRecord, error) {
+	p := map[string]any{}
+	if req.IdempotencyKey.Set {
+		p["Idempotency-Key"] = req.IdempotencyKey.Value
+	}
+	var out ImageGenerationAcceptedRecord
+	err := c.core.call(ctx, "createImageGeneration", p, req.Body, &out)
 	return out, err
 }
 
@@ -939,6 +1417,36 @@ func (c *Client) GetImageGeneration(ctx context.Context, req GetImageGenerationP
 	return out, err
 }
 
+func (c *HumanSessionClient) GetImageGeneration(ctx context.Context, req GetImageGenerationParams) (ImageGenerationStatusRecord, error) {
+	p := map[string]any{}
+	p["record"] = req.Record
+	if req.XEnvaiProjectID.Set {
+		p["X-Envai-Project-Id"] = req.XEnvaiProjectID.Value
+	}
+	if req.RequireEncryption.Set {
+		p["require_encryption"] = req.RequireEncryption.Value
+	}
+	var out ImageGenerationStatusRecord
+	err := c.core.call(ctx, "getImageGeneration", p, nil, &out)
+	return out, err
+}
+
+type GetImageGenerationHistoryParams struct {
+	Record          string
+	XEnvaiProjectID Optional[string]
+}
+
+func (c *HumanSessionClient) GetImageGenerationHistory(ctx context.Context, req GetImageGenerationHistoryParams) (ImageGenerationSummaryRecord, error) {
+	p := map[string]any{}
+	p["record"] = req.Record
+	if req.XEnvaiProjectID.Set {
+		p["X-Envai-Project-Id"] = req.XEnvaiProjectID.Value
+	}
+	var out ImageGenerationSummaryRecord
+	err := c.core.call(ctx, "getImageGenerationHistory", p, nil, &out)
+	return out, err
+}
+
 type UploadImageParams struct {
 	XEnvaiProjectID Optional[string]
 	Body            []MultipartPart
@@ -954,6 +1462,16 @@ func (c *Client) UploadImage(ctx context.Context, req UploadImageParams) (ImageU
 	return out, err
 }
 
+func (c *HumanSessionClient) UploadImage(ctx context.Context, req UploadImageParams) (ImageUploadRecord, error) {
+	p := map[string]any{}
+	if req.XEnvaiProjectID.Set {
+		p["X-Envai-Project-Id"] = req.XEnvaiProjectID.Value
+	}
+	var out ImageUploadRecord
+	err := c.core.call(ctx, "uploadImage", p, req.Body, &out)
+	return out, err
+}
+
 type ListImageModelsParams struct {
 	XEnvaiProjectID Optional[string]
 }
@@ -965,6 +1483,16 @@ func (c *Client) ListImageModels(ctx context.Context, req ListImageModelsParams)
 	}
 	var out []ModelCatalogEntry
 	err := c.call(ctx, "listImageModels", p, nil, &out)
+	return out, err
+}
+
+func (c *HumanSessionClient) ListImageModels(ctx context.Context, req ListImageModelsParams) ([]ModelCatalogEntry, error) {
+	p := map[string]any{}
+	if req.XEnvaiProjectID.Set {
+		p["X-Envai-Project-Id"] = req.XEnvaiProjectID.Value
+	}
+	var out []ModelCatalogEntry
+	err := c.core.call(ctx, "listImageModels", p, nil, &out)
 	return out, err
 }
 
@@ -984,6 +1512,17 @@ func (c *Client) DownloadArtifact(ctx context.Context, req DownloadArtifactParam
 	}
 	p["signature"] = req.Signature
 	return c.download(ctx, "downloadArtifact", p, nil)
+}
+
+func (c *PublicCallbackClient) DownloadArtifact(ctx context.Context, req DownloadArtifactParams) (*Download, error) {
+	p := map[string]any{}
+	p["generation"] = req.Generation
+	p["artifact"] = req.Artifact
+	if req.Expires.Set {
+		p["expires"] = req.Expires.Value
+	}
+	p["signature"] = req.Signature
+	return c.core.download(ctx, "downloadArtifact", p, nil)
 }
 
 type HandleProviderWebhookParams struct {
@@ -1032,6 +1571,55 @@ func (c *Client) HandleProviderWebhook(ctx context.Context, req HandleProviderWe
 	}
 	var out WebhookOk
 	err := c.call(ctx, "handleProviderWebhook", p, req.Body, &out)
+	return out, err
+}
+
+type HandleProviderWebhookRawParams struct {
+	Provider             string
+	CallbackToken        Optional[string]
+	WebhookID            Optional[string]
+	WebhookTimestamp     Optional[string]
+	WebhookSignature     Optional[string]
+	XFalWebhookRequestID Optional[string]
+	XFalWebhookUserID    Optional[string]
+	XFalWebhookTimestamp Optional[string]
+	XFalWebhookSignature Optional[string]
+	XBFLSignature        Optional[string]
+	Body                 []byte
+}
+
+func (c *PublicCallbackClient) HandleProviderWebhook(ctx context.Context, req HandleProviderWebhookRawParams) (WebhookOk, error) {
+	p := map[string]any{}
+	p["provider"] = req.Provider
+	if req.CallbackToken.Set {
+		p["callback_token"] = req.CallbackToken.Value
+	}
+	if req.WebhookID.Set {
+		p["webhook-id"] = req.WebhookID.Value
+	}
+	if req.WebhookTimestamp.Set {
+		p["webhook-timestamp"] = req.WebhookTimestamp.Value
+	}
+	if req.WebhookSignature.Set {
+		p["webhook-signature"] = req.WebhookSignature.Value
+	}
+	if req.XFalWebhookRequestID.Set {
+		p["X-Fal-Webhook-Request-Id"] = req.XFalWebhookRequestID.Value
+	}
+	if req.XFalWebhookUserID.Set {
+		p["X-Fal-Webhook-User-Id"] = req.XFalWebhookUserID.Value
+	}
+	if req.XFalWebhookTimestamp.Set {
+		p["X-Fal-Webhook-Timestamp"] = req.XFalWebhookTimestamp.Value
+	}
+	if req.XFalWebhookSignature.Set {
+		p["X-Fal-Webhook-Signature"] = req.XFalWebhookSignature.Value
+	}
+	if req.XBFLSignature.Set {
+		p["X-BFL-Signature"] = req.XBFLSignature.Value
+	}
+	var out WebhookOk
+	err := c.core.call(ctx, "handleProviderWebhook", p, req.Body, &out)
 	return out, err
 }
 
@@ -1302,6 +1890,14 @@ func (c *Client) GetWikiWebhookJWKS(ctx context.Context, req GetWikiWebhookJWKSP
 	return out, err
 }
 
+func (c *PublicCallbackClient) GetWikiWebhookJWKS(ctx context.Context, req GetWikiWebhookJWKSParams) (JWKSDocument, error) {
+	p := map[string]any{}
+
+	var out JWKSDocument
+	err := c.core.call(ctx, "getWikiWebhookJwks", p, nil, &out)
+	return out, err
+}
+
 type StreamChatEventsLegacyParams struct {
 	ChatID string
 	After  Optional[int64]
@@ -1322,6 +1918,580 @@ func (c *Client) GetCapabilitiesLegacy(ctx context.Context, req GetCapabilitiesL
 	return out, err
 }
 
+type GetAuthCsrfParams struct {
+}
+
+func (c *HumanSessionClient) GetAuthCsrf(ctx context.Context, req GetAuthCsrfParams) (GetAuthCsrfResult, error) {
+	p := map[string]any{}
+
+	var out GetAuthCsrfResult
+	err := c.core.call(ctx, "getAuthCsrf", p, nil, &out)
+	return out, err
+}
+
+type RegisterUserParams struct {
+	Body RegisterRequest
+}
+
+func (c *HumanSessionClient) RegisterUser(ctx context.Context, req RegisterUserParams) (AuthUser, error) {
+	p := map[string]any{}
+
+	var out AuthUser
+	err := c.core.call(ctx, "registerUser", p, req.Body, &out)
+	return out, err
+}
+
+type RegisterFromInvitationParams struct {
+	Body RegisterFromInvitationRequest
+}
+
+func (c *HumanSessionClient) RegisterFromInvitation(ctx context.Context, req RegisterFromInvitationParams) (AuthUser, error) {
+	p := map[string]any{}
+
+	var out AuthUser
+	err := c.core.call(ctx, "registerFromInvitation", p, req.Body, &out)
+	return out, err
+}
+
+type LoginParams struct {
+	Body LoginRequest
+}
+
+func (c *HumanSessionClient) Login(ctx context.Context, req LoginParams) (AuthUser, error) {
+	p := map[string]any{}
+
+	var out AuthUser
+	err := c.core.call(ctx, "login", p, req.Body, &out)
+	return out, err
+}
+
+type ForgotPasswordParams struct {
+	Body ForgotPasswordRequest
+}
+
+func (c *HumanSessionClient) ForgotPassword(ctx context.Context, req ForgotPasswordParams) (ForgotPasswordResult, error) {
+	p := map[string]any{}
+
+	var out ForgotPasswordResult
+	err := c.core.call(ctx, "forgotPassword", p, req.Body, &out)
+	return out, err
+}
+
+type ResetPasswordParams struct {
+	Body ResetPasswordRequest
+}
+
+func (c *HumanSessionClient) ResetPassword(ctx context.Context, req ResetPasswordParams) (ResetPasswordResult, error) {
+	p := map[string]any{}
+
+	var out ResetPasswordResult
+	err := c.core.call(ctx, "resetPassword", p, req.Body, &out)
+	return out, err
+}
+
+type LogoutParams struct {
+}
+
+func (c *HumanSessionClient) Logout(ctx context.Context, req LogoutParams) error {
+	p := map[string]any{}
+
+	return c.core.call(ctx, "logout", p, nil, nil)
+}
+
+type GetAuthenticatedUserParams struct {
+}
+
+func (c *HumanSessionClient) GetAuthenticatedUser(ctx context.Context, req GetAuthenticatedUserParams) (AuthUser, error) {
+	p := map[string]any{}
+
+	var out AuthUser
+	err := c.core.call(ctx, "getAuthenticatedUser", p, nil, &out)
+	return out, err
+}
+
+type SendEmailVerificationParams struct {
+}
+
+func (c *HumanSessionClient) SendEmailVerification(ctx context.Context, req SendEmailVerificationParams) (SendEmailVerificationResult, error) {
+	p := map[string]any{}
+
+	var out SendEmailVerificationResult
+	err := c.core.call(ctx, "sendEmailVerification", p, nil, &out)
+	return out, err
+}
+
+type VerifyEmailParams struct {
+	ID        string
+	Hash      string
+	Expires   int64
+	Signature string
+}
+
+func (c *HumanSessionClient) VerifyEmail(ctx context.Context, req VerifyEmailParams) (VerifyEmailResult, error) {
+	p := map[string]any{}
+	p["id"] = req.ID
+	p["hash"] = req.Hash
+	p["expires"] = req.Expires
+	p["signature"] = req.Signature
+	var out VerifyEmailResult
+	err := c.core.call(ctx, "verifyEmail", p, nil, &out)
+	return out, err
+}
+
+type ResolveInvitationParams struct {
+	Body ResolveInvitationRequest
+}
+
+func (c *HumanSessionClient) ResolveInvitation(ctx context.Context, req ResolveInvitationParams) (InvitationResolution, error) {
+	p := map[string]any{}
+
+	var out InvitationResolution
+	err := c.core.call(ctx, "resolveInvitation", p, req.Body, &out)
+	return out, err
+}
+
+type AcceptInvitationParams struct {
+	Body AcceptInvitationRequest
+}
+
+func (c *HumanSessionClient) AcceptInvitation(ctx context.Context, req AcceptInvitationParams) (AuthUser, error) {
+	p := map[string]any{}
+
+	var out AuthUser
+	err := c.core.call(ctx, "acceptInvitation", p, req.Body, &out)
+	return out, err
+}
+
+type ListCompaniesParams struct {
+	Page    Optional[int64]
+	PerPage Optional[int64]
+}
+
+func (c *HumanSessionClient) ListCompanies(ctx context.Context, req ListCompaniesParams) (CompanyCollection, error) {
+	p := map[string]any{}
+	if req.Page.Set {
+		p["page"] = req.Page.Value
+	}
+	if req.PerPage.Set {
+		p["per_page"] = req.PerPage.Value
+	}
+	var out CompanyCollection
+	err := c.core.call(ctx, "listCompanies", p, nil, &out)
+	return out, err
+}
+
+type CreateCompanyParams struct {
+	Body CompanyCreateRequest
+}
+
+func (c *HumanSessionClient) CreateCompany(ctx context.Context, req CreateCompanyParams) (Company, error) {
+	p := map[string]any{}
+
+	var out Company
+	err := c.core.call(ctx, "createCompany", p, req.Body, &out)
+	return out, err
+}
+
+type GetCompanyParams struct {
+	CompanyID string
+}
+
+func (c *HumanSessionClient) GetCompany(ctx context.Context, req GetCompanyParams) (Company, error) {
+	p := map[string]any{}
+	p["company_id"] = req.CompanyID
+	var out Company
+	err := c.core.call(ctx, "getCompany", p, nil, &out)
+	return out, err
+}
+
+type UpdateCompanyParams struct {
+	CompanyID string
+	Body      CompanyUpdateRequest
+}
+
+func (c *HumanSessionClient) UpdateCompany(ctx context.Context, req UpdateCompanyParams) (Company, error) {
+	p := map[string]any{}
+	p["company_id"] = req.CompanyID
+	var out Company
+	err := c.core.call(ctx, "updateCompany", p, req.Body, &out)
+	return out, err
+}
+
+type DeleteCompanyParams struct {
+	CompanyID string
+}
+
+func (c *HumanSessionClient) DeleteCompany(ctx context.Context, req DeleteCompanyParams) (CleanupResult, error) {
+	p := map[string]any{}
+	p["company_id"] = req.CompanyID
+	var out CleanupResult
+	err := c.core.call(ctx, "deleteCompany", p, nil, &out)
+	return out, err
+}
+
+type GetCompanyUsageParams struct {
+	CompanyID string
+	From      Optional[string]
+	To        Optional[string]
+	APIKeyID  Optional[string]
+	Page      Optional[int64]
+	PerPage   Optional[int64]
+}
+
+func (c *HumanSessionClient) GetCompanyUsage(ctx context.Context, req GetCompanyUsageParams) (UsageReportCollection, error) {
+	p := map[string]any{}
+	p["company_id"] = req.CompanyID
+	if req.From.Set {
+		p["from"] = req.From.Value
+	}
+	if req.To.Set {
+		p["to"] = req.To.Value
+	}
+	if req.APIKeyID.Set {
+		p["api_key_id"] = req.APIKeyID.Value
+	}
+	if req.Page.Set {
+		p["page"] = req.Page.Value
+	}
+	if req.PerPage.Set {
+		p["per_page"] = req.PerPage.Value
+	}
+	var out UsageReportCollection
+	err := c.core.call(ctx, "getCompanyUsage", p, nil, &out)
+	return out, err
+}
+
+type ListCompanyMembersParams struct {
+	CompanyID string
+	Page      Optional[int64]
+	PerPage   Optional[int64]
+}
+
+func (c *HumanSessionClient) ListCompanyMembers(ctx context.Context, req ListCompanyMembersParams) (CompanyMemberCollection, error) {
+	p := map[string]any{}
+	p["company_id"] = req.CompanyID
+	if req.Page.Set {
+		p["page"] = req.Page.Value
+	}
+	if req.PerPage.Set {
+		p["per_page"] = req.PerPage.Value
+	}
+	var out CompanyMemberCollection
+	err := c.core.call(ctx, "listCompanyMembers", p, nil, &out)
+	return out, err
+}
+
+type UpdateCompanyMemberParams struct {
+	CompanyID string
+	UserID    string
+	Body      CompanyMemberRoleUpdateRequest
+}
+
+func (c *HumanSessionClient) UpdateCompanyMember(ctx context.Context, req UpdateCompanyMemberParams) (CompanyMember, error) {
+	p := map[string]any{}
+	p["company_id"] = req.CompanyID
+	p["user_id"] = req.UserID
+	var out CompanyMember
+	err := c.core.call(ctx, "updateCompanyMember", p, req.Body, &out)
+	return out, err
+}
+
+type DeleteCompanyMemberParams struct {
+	CompanyID string
+	UserID    string
+}
+
+func (c *HumanSessionClient) DeleteCompanyMember(ctx context.Context, req DeleteCompanyMemberParams) error {
+	p := map[string]any{}
+	p["company_id"] = req.CompanyID
+	p["user_id"] = req.UserID
+	return c.core.call(ctx, "deleteCompanyMember", p, nil, nil)
+}
+
+type ListCompanyInvitationsParams struct {
+	CompanyID       string
+	Page            Optional[int64]
+	PerPage         Optional[int64]
+	ExcludeAccepted Optional[int64]
+}
+
+func (c *HumanSessionClient) ListCompanyInvitations(ctx context.Context, req ListCompanyInvitationsParams) (CompanyInvitationCollection, error) {
+	p := map[string]any{}
+	p["company_id"] = req.CompanyID
+	if req.Page.Set {
+		p["page"] = req.Page.Value
+	}
+	if req.PerPage.Set {
+		p["per_page"] = req.PerPage.Value
+	}
+	if req.ExcludeAccepted.Set {
+		p["exclude_accepted"] = req.ExcludeAccepted.Value
+	}
+	var out CompanyInvitationCollection
+	err := c.core.call(ctx, "listCompanyInvitations", p, nil, &out)
+	return out, err
+}
+
+type InviteCompanyMemberParams struct {
+	CompanyID string
+	Body      CompanyInvitationCreateRequest
+}
+
+func (c *HumanSessionClient) InviteCompanyMember(ctx context.Context, req InviteCompanyMemberParams) (CompanyInvitation, error) {
+	p := map[string]any{}
+	p["company_id"] = req.CompanyID
+	var out CompanyInvitation
+	err := c.core.call(ctx, "inviteCompanyMember", p, req.Body, &out)
+	return out, err
+}
+
+type DeleteCompanyInvitationParams struct {
+	CompanyID    string
+	InvitationID string
+}
+
+func (c *HumanSessionClient) DeleteCompanyInvitation(ctx context.Context, req DeleteCompanyInvitationParams) error {
+	p := map[string]any{}
+	p["company_id"] = req.CompanyID
+	p["invitation_id"] = req.InvitationID
+	return c.core.call(ctx, "deleteCompanyInvitation", p, nil, nil)
+}
+
+type ResendCompanyInvitationParams struct {
+	CompanyID    string
+	InvitationID string
+}
+
+func (c *HumanSessionClient) ResendCompanyInvitation(ctx context.Context, req ResendCompanyInvitationParams) (CompanyInvitation, error) {
+	p := map[string]any{}
+	p["company_id"] = req.CompanyID
+	p["invitation_id"] = req.InvitationID
+	var out CompanyInvitation
+	err := c.core.call(ctx, "resendCompanyInvitation", p, nil, &out)
+	return out, err
+}
+
+type ListCompanyProjectsParams struct {
+	CompanyID string
+	Page      Optional[int64]
+	PerPage   Optional[int64]
+}
+
+func (c *HumanSessionClient) ListCompanyProjects(ctx context.Context, req ListCompanyProjectsParams) (ProjectCollection, error) {
+	p := map[string]any{}
+	p["company_id"] = req.CompanyID
+	if req.Page.Set {
+		p["page"] = req.Page.Value
+	}
+	if req.PerPage.Set {
+		p["per_page"] = req.PerPage.Value
+	}
+	var out ProjectCollection
+	err := c.core.call(ctx, "listCompanyProjects", p, nil, &out)
+	return out, err
+}
+
+type CreateProjectParams struct {
+	CompanyID string
+	Body      ProjectCreateRequest
+}
+
+func (c *HumanSessionClient) CreateProject(ctx context.Context, req CreateProjectParams) (Project, error) {
+	p := map[string]any{}
+	p["company_id"] = req.CompanyID
+	var out Project
+	err := c.core.call(ctx, "createProject", p, req.Body, &out)
+	return out, err
+}
+
+type GetCompanyBillingWalletParams struct {
+	CompanyID string
+}
+
+func (c *HumanSessionClient) GetCompanyBillingWallet(ctx context.Context, req GetCompanyBillingWalletParams) (BillingWallet, error) {
+	p := map[string]any{}
+	p["company_id"] = req.CompanyID
+	var out BillingWallet
+	err := c.core.call(ctx, "getCompanyBillingWallet", p, nil, &out)
+	return out, err
+}
+
+type ListCompanyBillingTransactionsParams struct {
+	CompanyID string
+	Page      Optional[int64]
+	PerPage   Optional[int64]
+}
+
+func (c *HumanSessionClient) ListCompanyBillingTransactions(ctx context.Context, req ListCompanyBillingTransactionsParams) (BillingTransactionCollection, error) {
+	p := map[string]any{}
+	p["company_id"] = req.CompanyID
+	if req.Page.Set {
+		p["page"] = req.Page.Value
+	}
+	if req.PerPage.Set {
+		p["per_page"] = req.PerPage.Value
+	}
+	var out BillingTransactionCollection
+	err := c.core.call(ctx, "listCompanyBillingTransactions", p, nil, &out)
+	return out, err
+}
+
+type QuoteCompanyBillingTopupParams struct {
+	CompanyID string
+	Body      BillingTopupQuoteRequest
+}
+
+func (c *HumanSessionClient) QuoteCompanyBillingTopup(ctx context.Context, req QuoteCompanyBillingTopupParams) (BillingTopupQuote, error) {
+	p := map[string]any{}
+	p["company_id"] = req.CompanyID
+	var out BillingTopupQuote
+	err := c.core.call(ctx, "quoteCompanyBillingTopup", p, req.Body, &out)
+	return out, err
+}
+
+type CreateCompanyBillingTopupParams struct {
+	CompanyID string
+	Body      BillingTopupRequest
+}
+
+func (c *HumanSessionClient) CreateCompanyBillingTopup(ctx context.Context, req CreateCompanyBillingTopupParams) (BillingTopupCheckout, error) {
+	p := map[string]any{}
+	p["company_id"] = req.CompanyID
+	var out BillingTopupCheckout
+	err := c.core.call(ctx, "createCompanyBillingTopup", p, req.Body, &out)
+	return out, err
+}
+
+type SetupCompanyBillingPaymentMethodParams struct {
+	CompanyID string
+	Body      BillingPaymentMethodSetupRequest
+}
+
+func (c *HumanSessionClient) SetupCompanyBillingPaymentMethod(ctx context.Context, req SetupCompanyBillingPaymentMethodParams) (BillingPaymentMethodSetup, error) {
+	p := map[string]any{}
+	p["company_id"] = req.CompanyID
+	var out BillingPaymentMethodSetup
+	err := c.core.call(ctx, "setupCompanyBillingPaymentMethod", p, req.Body, &out)
+	return out, err
+}
+
+type UpdateCompanyAutoRechargeParams struct {
+	CompanyID string
+	Body      BillingAutoRechargeUpdateRequest
+}
+
+func (c *HumanSessionClient) UpdateCompanyAutoRecharge(ctx context.Context, req UpdateCompanyAutoRechargeParams) (BillingAutoRecharge, error) {
+	p := map[string]any{}
+	p["company_id"] = req.CompanyID
+	var out BillingAutoRecharge
+	err := c.core.call(ctx, "updateCompanyAutoRecharge", p, req.Body, &out)
+	return out, err
+}
+
+type ReceiveStripeBillingWebhookParams struct {
+	StripeSignature string
+	Body            []byte
+}
+
+func (c *PublicCallbackClient) ReceiveStripeBillingWebhook(ctx context.Context, req ReceiveStripeBillingWebhookParams) (BillingWebhookOk, error) {
+	p := map[string]any{}
+	p["Stripe-Signature"] = req.StripeSignature
+	var out BillingWebhookOk
+	err := c.core.call(ctx, "receiveStripeBillingWebhook", p, req.Body, &out)
+	return out, err
+}
+
+type GetProjectSpendLimitParams struct {
+	ProjectID string
+}
+
+func (c *HumanSessionClient) GetProjectSpendLimit(ctx context.Context, req GetProjectSpendLimitParams) (BillingSpendLimit, error) {
+	p := map[string]any{}
+	p["project_id"] = req.ProjectID
+	var out BillingSpendLimit
+	err := c.core.call(ctx, "getProjectSpendLimit", p, nil, &out)
+	return out, err
+}
+
+type UpdateProjectSpendLimitParams struct {
+	ProjectID string
+	Body      BillingSpendLimitUpdateRequest
+}
+
+func (c *HumanSessionClient) UpdateProjectSpendLimit(ctx context.Context, req UpdateProjectSpendLimitParams) (BillingSpendLimit, error) {
+	p := map[string]any{}
+	p["project_id"] = req.ProjectID
+	var out BillingSpendLimit
+	err := c.core.call(ctx, "updateProjectSpendLimit", p, req.Body, &out)
+	return out, err
+}
+
+type GetAPIKeySpendLimitParams struct {
+	KeyID           string
+	XEnvaiProjectID string
+}
+
+func (c *HumanSessionClient) GetAPIKeySpendLimit(ctx context.Context, req GetAPIKeySpendLimitParams) (BillingSpendLimit, error) {
+	p := map[string]any{}
+	p["key_id"] = req.KeyID
+	p["X-Envai-Project-Id"] = req.XEnvaiProjectID
+	var out BillingSpendLimit
+	err := c.core.call(ctx, "getApiKeySpendLimit", p, nil, &out)
+	return out, err
+}
+
+type UpdateAPIKeySpendLimitParams struct {
+	KeyID           string
+	XEnvaiProjectID string
+	Body            BillingSpendLimitUpdateRequest
+}
+
+func (c *HumanSessionClient) UpdateAPIKeySpendLimit(ctx context.Context, req UpdateAPIKeySpendLimitParams) (BillingSpendLimit, error) {
+	p := map[string]any{}
+	p["key_id"] = req.KeyID
+	p["X-Envai-Project-Id"] = req.XEnvaiProjectID
+	var out BillingSpendLimit
+	err := c.core.call(ctx, "updateApiKeySpendLimit", p, req.Body, &out)
+	return out, err
+}
+
+type GetProjectParams struct {
+	ProjectID string
+}
+
+func (c *HumanSessionClient) GetProject(ctx context.Context, req GetProjectParams) (Project, error) {
+	p := map[string]any{}
+	p["project_id"] = req.ProjectID
+	var out Project
+	err := c.core.call(ctx, "getProject", p, nil, &out)
+	return out, err
+}
+
+type UpdateProjectParams struct {
+	ProjectID string
+	Body      ProjectUpdateRequest
+}
+
+func (c *HumanSessionClient) UpdateProject(ctx context.Context, req UpdateProjectParams) (Project, error) {
+	p := map[string]any{}
+	p["project_id"] = req.ProjectID
+	var out Project
+	err := c.core.call(ctx, "updateProject", p, req.Body, &out)
+	return out, err
+}
+
+type DeleteProjectParams struct {
+	ProjectID string
+}
+
+func (c *HumanSessionClient) DeleteProject(ctx context.Context, req DeleteProjectParams) (CleanupResult, error) {
+	p := map[string]any{}
+	p["project_id"] = req.ProjectID
+	var out CleanupResult
+	err := c.core.call(ctx, "deleteProject", p, nil, &out)
+	return out, err
+}
+
 type ListProjectSkillsParams struct {
 	ProjectID string
 }
@@ -1331,6 +2501,14 @@ func (c *Client) ListProjectSkills(ctx context.Context, req ListProjectSkillsPar
 	p["project_id"] = req.ProjectID
 	var out []ProjectSkill
 	err := c.call(ctx, "listProjectSkills", p, nil, &out)
+	return out, err
+}
+
+func (c *HumanSessionClient) ListProjectSkills(ctx context.Context, req ListProjectSkillsParams) ([]ProjectSkill, error) {
+	p := map[string]any{}
+	p["project_id"] = req.ProjectID
+	var out []ProjectSkill
+	err := c.core.call(ctx, "listProjectSkills", p, nil, &out)
 	return out, err
 }
 
@@ -1347,6 +2525,14 @@ func (c *Client) CreateProjectSkill(ctx context.Context, req CreateProjectSkillP
 	return out, err
 }
 
+func (c *HumanSessionClient) CreateProjectSkill(ctx context.Context, req CreateProjectSkillParams) (ProjectSkill, error) {
+	p := map[string]any{}
+	p["project_id"] = req.ProjectID
+	var out ProjectSkill
+	err := c.core.call(ctx, "createProjectSkill", p, req.Body, &out)
+	return out, err
+}
+
 type GetProjectSkillParams struct {
 	ProjectID string
 	SkillID   string
@@ -1358,6 +2544,15 @@ func (c *Client) GetProjectSkill(ctx context.Context, req GetProjectSkillParams)
 	p["skill_id"] = req.SkillID
 	var out ProjectSkill
 	err := c.call(ctx, "getProjectSkill", p, nil, &out)
+	return out, err
+}
+
+func (c *HumanSessionClient) GetProjectSkill(ctx context.Context, req GetProjectSkillParams) (ProjectSkill, error) {
+	p := map[string]any{}
+	p["project_id"] = req.ProjectID
+	p["skill_id"] = req.SkillID
+	var out ProjectSkill
+	err := c.core.call(ctx, "getProjectSkill", p, nil, &out)
 	return out, err
 }
 
@@ -1376,6 +2571,15 @@ func (c *Client) UpdateProjectSkill(ctx context.Context, req UpdateProjectSkillP
 	return out, err
 }
 
+func (c *HumanSessionClient) UpdateProjectSkill(ctx context.Context, req UpdateProjectSkillParams) (ProjectSkill, error) {
+	p := map[string]any{}
+	p["project_id"] = req.ProjectID
+	p["skill_id"] = req.SkillID
+	var out ProjectSkill
+	err := c.core.call(ctx, "updateProjectSkill", p, req.Body, &out)
+	return out, err
+}
+
 type DeleteProjectSkillParams struct {
 	ProjectID string
 	SkillID   string
@@ -1386,6 +2590,59 @@ func (c *Client) DeleteProjectSkill(ctx context.Context, req DeleteProjectSkillP
 	p["project_id"] = req.ProjectID
 	p["skill_id"] = req.SkillID
 	return c.call(ctx, "deleteProjectSkill", p, nil, nil)
+}
+
+func (c *HumanSessionClient) DeleteProjectSkill(ctx context.Context, req DeleteProjectSkillParams) error {
+	p := map[string]any{}
+	p["project_id"] = req.ProjectID
+	p["skill_id"] = req.SkillID
+	return c.core.call(ctx, "deleteProjectSkill", p, nil, nil)
+}
+
+type ListProjectMembersParams struct {
+	ProjectID string
+	Page      Optional[int64]
+	PerPage   Optional[int64]
+}
+
+func (c *HumanSessionClient) ListProjectMembers(ctx context.Context, req ListProjectMembersParams) (ProjectMemberCollection, error) {
+	p := map[string]any{}
+	p["project_id"] = req.ProjectID
+	if req.Page.Set {
+		p["page"] = req.Page.Value
+	}
+	if req.PerPage.Set {
+		p["per_page"] = req.PerPage.Value
+	}
+	var out ProjectMemberCollection
+	err := c.core.call(ctx, "listProjectMembers", p, nil, &out)
+	return out, err
+}
+
+type AssignProjectMemberParams struct {
+	ProjectID string
+	UserID    string
+}
+
+func (c *HumanSessionClient) AssignProjectMember(ctx context.Context, req AssignProjectMemberParams) (ProjectMember, error) {
+	p := map[string]any{}
+	p["project_id"] = req.ProjectID
+	p["user_id"] = req.UserID
+	var out ProjectMember
+	err := c.core.call(ctx, "assignProjectMember", p, nil, &out)
+	return out, err
+}
+
+type UnassignProjectMemberParams struct {
+	ProjectID string
+	UserID    string
+}
+
+func (c *HumanSessionClient) UnassignProjectMember(ctx context.Context, req UnassignProjectMemberParams) error {
+	p := map[string]any{}
+	p["project_id"] = req.ProjectID
+	p["user_id"] = req.UserID
+	return c.core.call(ctx, "unassignProjectMember", p, nil, nil)
 }
 
 type GetProjectUsageParams struct {
@@ -1421,6 +2678,32 @@ func (c *Client) GetProjectUsage(ctx context.Context, req GetProjectUsageParams)
 	}
 	var out UsageReportCollection
 	err := c.call(ctx, "getProjectUsage", p, nil, &out)
+	return out, err
+}
+
+func (c *HumanSessionClient) GetProjectUsage(ctx context.Context, req GetProjectUsageParams) (UsageReportCollection, error) {
+	p := map[string]any{}
+	p["project_id"] = req.ProjectID
+	if req.XEnvaiProjectID.Set {
+		p["X-Envai-Project-Id"] = req.XEnvaiProjectID.Value
+	}
+	if req.From.Set {
+		p["from"] = req.From.Value
+	}
+	if req.To.Set {
+		p["to"] = req.To.Value
+	}
+	if req.APIKeyID.Set {
+		p["api_key_id"] = req.APIKeyID.Value
+	}
+	if req.Page.Set {
+		p["page"] = req.Page.Value
+	}
+	if req.PerPage.Set {
+		p["per_page"] = req.PerPage.Value
+	}
+	var out UsageReportCollection
+	err := c.core.call(ctx, "getProjectUsage", p, nil, &out)
 	return out, err
 }
 
@@ -1481,5 +2764,179 @@ func (c *Client) GetProjectLogs(ctx context.Context, req GetProjectLogsParams) (
 	}
 	var out json.RawMessage
 	err := c.call(ctx, "getProjectLogs", p, nil, &out)
+	return out, err
+}
+
+func (c *HumanSessionClient) GetProjectLogs(ctx context.Context, req GetProjectLogsParams) (json.RawMessage, error) {
+	p := map[string]any{}
+	p["project_id"] = req.ProjectID
+	if req.XEnvaiProjectID.Set {
+		p["X-Envai-Project-Id"] = req.XEnvaiProjectID.Value
+	}
+	if req.View.Set {
+		p["view"] = req.View.Value
+	}
+	if req.From.Set {
+		p["from"] = req.From.Value
+	}
+	if req.To.Set {
+		p["to"] = req.To.Value
+	}
+	if req.APIKeyID.Set {
+		p["api_key_id"] = req.APIKeyID.Value
+	}
+	if req.ChatID.Set {
+		p["chat_id"] = req.ChatID.Value
+	}
+	if req.Type.Set {
+		p["type"] = req.Type.Value
+	}
+	if req.Types.Set {
+		p["types[]"] = req.Types.Value
+	}
+	if req.WorkspaceIDs.Set {
+		p["workspace_ids[]"] = req.WorkspaceIDs.Value
+	}
+	if req.APIKeyIDs.Set {
+		p["api_key_ids[]"] = req.APIKeyIDs.Value
+	}
+	if req.Page.Set {
+		p["page"] = req.Page.Value
+	}
+	if req.PerPage.Set {
+		p["per_page"] = req.PerPage.Value
+	}
+	var out json.RawMessage
+	err := c.core.call(ctx, "getProjectLogs", p, nil, &out)
+	return out, err
+}
+
+type ListUsersParams struct {
+	Page    Optional[int64]
+	PerPage Optional[int64]
+}
+
+func (c *HumanSessionClient) ListUsers(ctx context.Context, req ListUsersParams) (AuthUserCollection, error) {
+	p := map[string]any{}
+	if req.Page.Set {
+		p["page"] = req.Page.Value
+	}
+	if req.PerPage.Set {
+		p["per_page"] = req.PerPage.Value
+	}
+	var out AuthUserCollection
+	err := c.core.call(ctx, "listUsers", p, nil, &out)
+	return out, err
+}
+
+type GetUserParams struct {
+	UserID string
+}
+
+func (c *HumanSessionClient) GetUser(ctx context.Context, req GetUserParams) (AuthUser, error) {
+	p := map[string]any{}
+	p["user_id"] = req.UserID
+	var out AuthUser
+	err := c.core.call(ctx, "getUser", p, nil, &out)
+	return out, err
+}
+
+type UpdateUserPlatformRoleParams struct {
+	UserID string
+	Body   PlatformRoleUpdateRequest
+}
+
+func (c *HumanSessionClient) UpdateUserPlatformRole(ctx context.Context, req UpdateUserPlatformRoleParams) (AuthUser, error) {
+	p := map[string]any{}
+	p["user_id"] = req.UserID
+	var out AuthUser
+	err := c.core.call(ctx, "updateUserPlatformRole", p, req.Body, &out)
+	return out, err
+}
+
+type ReceiveElevenLabsCallbackParams struct {
+	ElevenLabsSignature string
+	Body                []byte
+}
+
+func (c *PublicCallbackClient) ReceiveElevenLabsCallback(ctx context.Context, req ReceiveElevenLabsCallbackParams) (ReceiveElevenLabsCallbackResult, error) {
+	p := map[string]any{}
+	p["ElevenLabs-Signature"] = req.ElevenLabsSignature
+	var out ReceiveElevenLabsCallbackResult
+	err := c.core.call(ctx, "receiveElevenLabsCallback", p, req.Body, &out)
+	return out, err
+}
+
+type InternalWikiDispatchParams struct {
+	Body InternalWikiDispatchRequest
+}
+
+func (c *InternalServiceClient) InternalWikiDispatch(ctx context.Context, req InternalWikiDispatchParams) (map[string]json.RawMessage, error) {
+	p := map[string]any{}
+
+	var out map[string]json.RawMessage
+	err := c.core.call(ctx, "internalWikiDispatch", p, req.Body, &out)
+	return out, err
+}
+
+type InternalChatAttachmentResolveParams struct {
+	Body InternalAttachmentResolveRequest
+}
+
+func (c *InternalServiceClient) InternalChatAttachmentResolve(ctx context.Context, req InternalChatAttachmentResolveParams) (json.RawMessage, error) {
+	p := map[string]any{}
+
+	var out json.RawMessage
+	err := c.core.call(ctx, "internalChatAttachmentResolve", p, req.Body, &out)
+	return out, err
+}
+
+type CheckAdmissionBillingParams struct {
+	Body InternalBillingAdmissionRequest
+}
+
+func (c *BillingServiceClient) CheckAdmissionBilling(ctx context.Context, req CheckAdmissionBillingParams) (CheckAdmissionBillingResult, error) {
+	p := map[string]any{}
+
+	var out CheckAdmissionBillingResult
+	err := c.core.call(ctx, "checkAdmissionBilling", p, req.Body, &out)
+	return out, err
+}
+
+type ReserveBillingParams struct {
+	Body InternalBillingReserveRequest
+}
+
+func (c *BillingServiceClient) ReserveBilling(ctx context.Context, req ReserveBillingParams) (InternalBillingReservation, error) {
+	p := map[string]any{}
+
+	var out InternalBillingReservation
+	err := c.core.call(ctx, "reserveBilling", p, req.Body, &out)
+	return out, err
+}
+
+type SettleBillingParams struct {
+	ReservationID string
+	Body          InternalBillingSettleRequest
+}
+
+func (c *BillingServiceClient) SettleBilling(ctx context.Context, req SettleBillingParams) (SettleBillingResult, error) {
+	p := map[string]any{}
+	p["reservation_id"] = req.ReservationID
+	var out SettleBillingResult
+	err := c.core.call(ctx, "settleBilling", p, req.Body, &out)
+	return out, err
+}
+
+type ReleaseBillingParams struct {
+	ReservationID string
+	Body          InternalBillingReleaseRequest
+}
+
+func (c *BillingServiceClient) ReleaseBilling(ctx context.Context, req ReleaseBillingParams) (ReleaseBillingResult, error) {
+	p := map[string]any{}
+	p["reservation_id"] = req.ReservationID
+	var out ReleaseBillingResult
+	err := c.core.call(ctx, "releaseBilling", p, req.Body, &out)
 	return out, err
 }

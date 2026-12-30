@@ -7,7 +7,7 @@ Typed Go client for the Envai Teams HTTP API and Agent Team Protocol (ATP v3, wi
 
 The published **alpha prerelease** is [`v1.0.0-alpha.5`](https://github.com/digitalygo/envai-teams-sdk-go/releases/tag/v1.0.0-alpha.5). Pin this version for reproducible use. Prerelease APIs may change; review upgrades before production use.
 
-Includes named, typed methods for the reviewed **93-operation subset** (90 callable operations plus 3 unsupported API-key stubs), **42 typed ATP events**, SSE streaming, turn helpers, and opt-in signed client tools. No local filesystem or shell handlers are installed.
+Includes named, typed methods covering all **150 pinned operations** across independent credential scopes (the existing project client retains 90 callable operations plus 3 unsupported API-key stubs), **42 typed ATP events**, SSE streaming, turn helpers, and opt-in signed client tools. No local filesystem or shell handlers are installed.
 
 > [!note]
 > The 14 project-scoped operations described in [Project resources, deletion and observability](#project-resources-deletion-and-observability) are **unreleased**. They exist in the current source checkout. The published `v1.0.0-alpha.5` does not contain them, and this documentation makes no claim about a future tag, publication or version. Select a reviewed commit SHA to use them.
@@ -161,7 +161,7 @@ See [native background tasks](docs/background-tasks.md) for opt-in task sessions
 
 ## Project resources, deletion and observability
 
-Unreleased. Pinned canonical contract: `digitalygo/envai-teams` at `3d0ea93c37c311d37311a352781117978d7c27b7`. Of the 150 server operations, the reviewed subset now has 93 (90 callable plus 3 API-key stubs), including dictionary recovery. Fourteen operations are new relative to the previous subset:
+Unreleased. Pinned canonical contract: `digitalygo/envai-teams` at `3d0ea93c37c311d37311a352781117978d7c27b7`. The existing project-key surface remains 93 methods (90 callable plus 3 API-key stubs), including dictionary recovery. The following fourteen project methods were added relative to the earlier 78-method subset; separate scoped clients now complete the pinned 150-operation catalog.
 
 | Group | Methods | Count |
 | --- | --- | --- |
@@ -229,6 +229,6 @@ Workspaces, chats, agents and teams replace UserID ownership with ProjectID and 
 
 Tool registration is project-wide, not user-wide. Use ProjectTool methods and models. Deprecated UserTool aliases forward to project-scoped operations; they do not retain user-wide visibility. A project key selects its project, and any supplied project header must match it. Definition normalization ignores server-owned identity and audit metadata.
 
-The byte-exact server snapshot contains 150 operations. The explicit scripts/sdk-operations.json allowlist retains a reviewed 93-operation subset, not entire-server parity: 90 callable operations plus 3 discoverable API-key administration stubs. API-key list/create/delete fail locally before HTTP or capability discovery with ErrAPIKeyManagementUnsupported (errors.Is supported). The server requires a human session and CSRF for /api/v1/api-keys; use its authenticated application flow. This client never bypasses that boundary. Human financial and administration operations are not generated.
+The byte-exact server snapshot contains 150 operations, now covered by explicit credential-scoped clients. The existing project client retains its 93-method surface (90 callable plus 3 discoverable API-key administration stubs). API-key list/create/delete still fail locally on the project client with ErrAPIKeyManagementUnsupported; use HumanSessionClient with its own authenticated session and CSRF token instead. See [credential-scoped clients](docs/credential-scopes.md) for scoped construction and security boundaries.
 
 Explicit historical legacy completion reads retain their frozen numeric/owner contract; current strict response validation still requires project ownership fields.

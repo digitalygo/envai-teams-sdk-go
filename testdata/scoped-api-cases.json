@@ -1,0 +1,1207 @@
+[
+  {
+    "id": "acknowledgeImageGenerationNotification",
+    "scope": "public",
+    "go_name": "AcknowledgeImageGenerationNotification",
+    "parameters": {},
+    "body": null,
+    "status": 204,
+    "response": null
+  },
+  {
+    "id": "createApiKey",
+    "scope": "session",
+    "go_name": "CreateAPIKey",
+    "parameters": {},
+    "body": {
+      "name": "ci-deploy"
+    },
+    "status": 201,
+    "response": {
+      "data": {
+        "id": "key_01j5abcdefghjkmnpqrstvwxyz",
+        "project_id": "prj_01j5abcdefghjkmnpqrstvwxyz",
+        "created_by_user_id": "usr_01j5abcdefghjkmnpqrstvwxyz",
+        "name": "ci-deploy",
+        "scopes": [
+          "completions:write"
+        ],
+        "expires_at": "2026-09-09T00:00:00+00:00",
+        "revoked_at": null,
+        "created_at": "2026-01-01T00:00:00Z",
+        "token": "envai_sk_<ulid><jwt>"
+      }
+    }
+  },
+  {
+    "id": "listApiKeys",
+    "scope": "session",
+    "go_name": "ListAPIKeys",
+    "parameters": {},
+    "body": null,
+    "status": 200,
+    "response": {
+      "data": []
+    }
+  },
+  {
+    "id": "deleteApiKey",
+    "scope": "session",
+    "go_name": "DeleteAPIKey",
+    "parameters": {
+      "KeyID": "key_01j5abcdefghjkmnpqrstvwxyz"
+    },
+    "body": null,
+    "status": 204,
+    "response": null
+  },
+  {
+    "id": "listImageGenerations",
+    "scope": "session",
+    "go_name": "ListImageGenerations",
+    "parameters": {},
+    "body": null,
+    "status": 200,
+    "response": {
+      "data": [],
+      "meta": {
+        "next_cursor": "xxxxxxx"
+      }
+    }
+  },
+  {
+    "id": "getImageGenerationHistory",
+    "scope": "session",
+    "go_name": "GetImageGenerationHistory",
+    "parameters": {
+      "Record": "igr_01j5abcdefghjkmnpqrstvwxyz"
+    },
+    "body": null,
+    "status": 200,
+    "response": {
+      "data": {
+        "id": "igr_01j5abcdefghjkmnpqrstvwxyz",
+        "project_id": "prj_01j5abcdefghjkmnpqrstvwxyz",
+        "model": "google/nano-banana-2",
+        "provider": "replicate",
+        "status": "accepted",
+        "created_at": "2026-01-01T00:00:00Z",
+        "submitted_at": "2026-01-01T00:00:00Z",
+        "completed_at": "2026-01-01T00:00:00Z",
+        "expires_at": "2026-01-01T00:00:00Z",
+        "queue_ms": 1000,
+        "run_ms": 4000,
+        "total_ms": 5000,
+        "cost": {
+          "amount": "0.040000000000",
+          "currency": "USD"
+        }
+      }
+    }
+  },
+  {
+    "id": "getAuthCsrf",
+    "scope": "session",
+    "go_name": "GetAuthCsrf",
+    "parameters": {},
+    "body": null,
+    "status": 200,
+    "response": {
+      "data": {
+        "csrf_token": "xxxxxxx"
+      }
+    }
+  },
+  {
+    "id": "registerUser",
+    "scope": "session",
+    "go_name": "RegisterUser",
+    "parameters": {},
+    "body": {
+      "name": "Ada Lovelace",
+      "email": "ada@example.com",
+      "password": "xxxxxxxx",
+      "company_name": "Analytical Engines Ltd"
+    },
+    "status": 201,
+    "response": {
+      "data": {
+        "id": "usr_01j5abcdefghjkmnpqrstvwxyz",
+        "name": "Ada Lovelace",
+        "email": "ada@example.com",
+        "email_verified": true,
+        "email_verified_at": null,
+        "is_super_admin": true
+      }
+    }
+  },
+  {
+    "id": "registerFromInvitation",
+    "scope": "session",
+    "go_name": "RegisterFromInvitation",
+    "parameters": {},
+    "body": {
+      "token": "xxxxxxx",
+      "name": "xxxxxxx",
+      "email": "qa@example.invalid",
+      "password": "xxxxxxxx"
+    },
+    "status": 201,
+    "response": {
+      "data": {
+        "id": "usr_01j5abcdefghjkmnpqrstvwxyz",
+        "name": "Ada Lovelace",
+        "email": "ada@example.com",
+        "email_verified": true,
+        "email_verified_at": null,
+        "is_super_admin": true
+      }
+    }
+  },
+  {
+    "id": "login",
+    "scope": "session",
+    "go_name": "Login",
+    "parameters": {},
+    "body": {
+      "email": "ada@example.com",
+      "password": "xxxxxxx"
+    },
+    "status": 200,
+    "response": {
+      "data": {
+        "id": "usr_01j5abcdefghjkmnpqrstvwxyz",
+        "name": "Ada Lovelace",
+        "email": "ada@example.com",
+        "email_verified": true,
+        "email_verified_at": null,
+        "is_super_admin": true
+      }
+    }
+  },
+  {
+    "id": "forgotPassword",
+    "scope": "session",
+    "go_name": "ForgotPassword",
+    "parameters": {},
+    "body": {
+      "email": "ada@example.com"
+    },
+    "status": 202,
+    "response": {
+      "data": {
+        "message": "xxxxxxx"
+      }
+    }
+  },
+  {
+    "id": "resetPassword",
+    "scope": "session",
+    "go_name": "ResetPassword",
+    "parameters": {},
+    "body": {
+      "token": "xxxxxxx",
+      "email": "qa@example.invalid",
+      "password": "xxxxxxxx"
+    },
+    "status": 200,
+    "response": {
+      "data": {
+        "message": "xxxxxxx"
+      }
+    }
+  },
+  {
+    "id": "logout",
+    "scope": "session",
+    "go_name": "Logout",
+    "parameters": {},
+    "body": null,
+    "status": 204,
+    "response": null
+  },
+  {
+    "id": "getAuthenticatedUser",
+    "scope": "session",
+    "go_name": "GetAuthenticatedUser",
+    "parameters": {},
+    "body": null,
+    "status": 200,
+    "response": {
+      "data": {
+        "id": "usr_01j5abcdefghjkmnpqrstvwxyz",
+        "name": "Ada Lovelace",
+        "email": "ada@example.com",
+        "email_verified": true,
+        "email_verified_at": null,
+        "is_super_admin": true
+      }
+    }
+  },
+  {
+    "id": "sendEmailVerification",
+    "scope": "session",
+    "go_name": "SendEmailVerification",
+    "parameters": {},
+    "body": null,
+    "status": 202,
+    "response": {
+      "data": {
+        "message": "xxxxxxx"
+      }
+    }
+  },
+  {
+    "id": "verifyEmail",
+    "scope": "session",
+    "go_name": "VerifyEmail",
+    "parameters": {
+      "ID": "usr_01ARZ3NDEKTSV4RRFFQ69G5FAV",
+      "Hash": "1111111111111111111111111111111111111111",
+      "Expires": 1786320000,
+      "Signature": "6f8d2c4a9b1e5f7a3c8d0e2b4a6c8e0f6f8d2c4a9b1e5f7a3c8d0e2b4a6c8e0f"
+    },
+    "body": null,
+    "status": 200,
+    "response": {
+      "data": {
+        "email_verified": true
+      }
+    }
+  },
+  {
+    "id": "resolveInvitation",
+    "scope": "session",
+    "go_name": "ResolveInvitation",
+    "parameters": {},
+    "body": {
+      "token": "xxxxxxx"
+    },
+    "status": 200,
+    "response": {
+      "data": {
+        "email": "invitee@example.com",
+        "account_exists": false
+      }
+    }
+  },
+  {
+    "id": "acceptInvitation",
+    "scope": "session",
+    "go_name": "AcceptInvitation",
+    "parameters": {},
+    "body": {
+      "token": "xxxxxxx"
+    },
+    "status": 200,
+    "response": {
+      "data": {
+        "id": "usr_01j5abcdefghjkmnpqrstvwxyz",
+        "name": "Ada Lovelace",
+        "email": "ada@example.com",
+        "email_verified": true,
+        "email_verified_at": null,
+        "is_super_admin": true
+      }
+    }
+  },
+  {
+    "id": "listCompanies",
+    "scope": "session",
+    "go_name": "ListCompanies",
+    "parameters": {},
+    "body": null,
+    "status": 200,
+    "response": {
+      "data": [],
+      "links": {},
+      "meta": {}
+    }
+  },
+  {
+    "id": "createCompany",
+    "scope": "session",
+    "go_name": "CreateCompany",
+    "parameters": {},
+    "body": {
+      "name": "Analytical Engines Ltd"
+    },
+    "status": 201,
+    "response": {
+      "data": {
+        "id": "cmp_01j5abcdefghjkmnpqrstvwxyz",
+        "name": "Analytical Engines Ltd",
+        "created_by_user_id": "usr_01j5abcdefghjkmnpqrstvwxyz",
+        "role": "user",
+        "created_at": "2026-01-01T00:00:00Z",
+        "updated_at": "2026-01-01T00:00:00Z"
+      }
+    }
+  },
+  {
+    "id": "getCompany",
+    "scope": "session",
+    "go_name": "GetCompany",
+    "parameters": {
+      "CompanyID": "cmp_01j5abcdefghjkmnpqrstvwxyz"
+    },
+    "body": null,
+    "status": 200,
+    "response": {
+      "data": {
+        "id": "cmp_01j5abcdefghjkmnpqrstvwxyz",
+        "name": "Analytical Engines Ltd",
+        "created_by_user_id": "usr_01j5abcdefghjkmnpqrstvwxyz",
+        "role": "user",
+        "created_at": "2026-01-01T00:00:00Z",
+        "updated_at": "2026-01-01T00:00:00Z"
+      }
+    }
+  },
+  {
+    "id": "updateCompany",
+    "scope": "session",
+    "go_name": "UpdateCompany",
+    "parameters": {
+      "CompanyID": "cmp_01j5abcdefghjkmnpqrstvwxyz"
+    },
+    "body": {
+      "name": "xxxxxxx"
+    },
+    "status": 200,
+    "response": {
+      "data": {
+        "id": "cmp_01j5abcdefghjkmnpqrstvwxyz",
+        "name": "Analytical Engines Ltd",
+        "created_by_user_id": "usr_01j5abcdefghjkmnpqrstvwxyz",
+        "role": "user",
+        "created_at": "2026-01-01T00:00:00Z",
+        "updated_at": "2026-01-01T00:00:00Z"
+      }
+    }
+  },
+  {
+    "id": "deleteCompany",
+    "scope": "session",
+    "go_name": "DeleteCompany",
+    "parameters": {
+      "CompanyID": "cmp_01j5abcdefghjkmnpqrstvwxyz"
+    },
+    "body": null,
+    "status": 200,
+    "response": {
+      "data": {
+        "resource_type": "workspace",
+        "resource_id": "xxxxxxx",
+        "cleanup": []
+      }
+    }
+  },
+  {
+    "id": "getCompanyUsage",
+    "scope": "session",
+    "go_name": "GetCompanyUsage",
+    "parameters": {
+      "CompanyID": "cmp_01j5abcdefghjkmnpqrstvwxyz"
+    },
+    "body": null,
+    "status": 200,
+    "response": {
+      "data": [],
+      "links": {},
+      "meta": {}
+    }
+  },
+  {
+    "id": "listCompanyMembers",
+    "scope": "session",
+    "go_name": "ListCompanyMembers",
+    "parameters": {
+      "CompanyID": "cmp_01j5abcdefghjkmnpqrstvwxyz"
+    },
+    "body": null,
+    "status": 200,
+    "response": {
+      "data": [],
+      "links": {},
+      "meta": {}
+    }
+  },
+  {
+    "id": "updateCompanyMember",
+    "scope": "session",
+    "go_name": "UpdateCompanyMember",
+    "parameters": {
+      "CompanyID": "cmp_01j5abcdefghjkmnpqrstvwxyz",
+      "UserID": "usr_01j5abcdefghjkmnpqrstvwxyz"
+    },
+    "body": {
+      "role": "user"
+    },
+    "status": 200,
+    "response": {
+      "data": {
+        "id": "cmb_01j5abcdefghjkmnpqrstvwxyz",
+        "company_id": "cmp_01j5abcdefghjkmnpqrstvwxyz",
+        "user_id": "usr_01j5abcdefghjkmnpqrstvwxyz",
+        "name": null,
+        "email": null,
+        "role": "user",
+        "created_at": "2026-01-01T00:00:00Z",
+        "updated_at": "2026-01-01T00:00:00Z"
+      }
+    }
+  },
+  {
+    "id": "deleteCompanyMember",
+    "scope": "session",
+    "go_name": "DeleteCompanyMember",
+    "parameters": {
+      "CompanyID": "cmp_01j5abcdefghjkmnpqrstvwxyz",
+      "UserID": "usr_01j5abcdefghjkmnpqrstvwxyz"
+    },
+    "body": null,
+    "status": 204,
+    "response": null
+  },
+  {
+    "id": "listCompanyInvitations",
+    "scope": "session",
+    "go_name": "ListCompanyInvitations",
+    "parameters": {
+      "CompanyID": "cmp_01j5abcdefghjkmnpqrstvwxyz"
+    },
+    "body": null,
+    "status": 200,
+    "response": {
+      "data": [],
+      "links": {},
+      "meta": {}
+    }
+  },
+  {
+    "id": "inviteCompanyMember",
+    "scope": "session",
+    "go_name": "InviteCompanyMember",
+    "parameters": {
+      "CompanyID": "cmp_01j5abcdefghjkmnpqrstvwxyz"
+    },
+    "body": {
+      "email": "qa@example.invalid",
+      "role": "user"
+    },
+    "status": 201,
+    "response": {
+      "data": {
+        "id": "inv_01j5abcdefghjkmnpqrstvwxyz",
+        "company_id": "cmp_01j5abcdefghjkmnpqrstvwxyz",
+        "email": "qa@example.invalid",
+        "role": "user",
+        "status": "pending",
+        "expires_at": null,
+        "accepted_user_id": null,
+        "accepted_at": null,
+        "invited_by_user_id": null,
+        "created_at": "2026-01-01T00:00:00Z",
+        "updated_at": "2026-01-01T00:00:00Z"
+      }
+    }
+  },
+  {
+    "id": "deleteCompanyInvitation",
+    "scope": "session",
+    "go_name": "DeleteCompanyInvitation",
+    "parameters": {
+      "CompanyID": "cmp_01j5abcdefghjkmnpqrstvwxyz",
+      "InvitationID": "inv_01j5abcdefghjkmnpqrstvwxyz"
+    },
+    "body": null,
+    "status": 204,
+    "response": null
+  },
+  {
+    "id": "resendCompanyInvitation",
+    "scope": "session",
+    "go_name": "ResendCompanyInvitation",
+    "parameters": {
+      "CompanyID": "cmp_01j5abcdefghjkmnpqrstvwxyz",
+      "InvitationID": "inv_01j5abcdefghjkmnpqrstvwxyz"
+    },
+    "body": null,
+    "status": 200,
+    "response": {
+      "data": {
+        "id": "inv_01j5abcdefghjkmnpqrstvwxyz",
+        "company_id": "cmp_01j5abcdefghjkmnpqrstvwxyz",
+        "email": "qa@example.invalid",
+        "role": "user",
+        "status": "pending",
+        "expires_at": null,
+        "accepted_user_id": null,
+        "accepted_at": null,
+        "invited_by_user_id": null,
+        "created_at": "2026-01-01T00:00:00Z",
+        "updated_at": "2026-01-01T00:00:00Z"
+      }
+    }
+  },
+  {
+    "id": "listCompanyProjects",
+    "scope": "session",
+    "go_name": "ListCompanyProjects",
+    "parameters": {
+      "CompanyID": "cmp_01j5abcdefghjkmnpqrstvwxyz"
+    },
+    "body": null,
+    "status": 200,
+    "response": {
+      "data": [],
+      "links": {},
+      "meta": {}
+    }
+  },
+  {
+    "id": "createProject",
+    "scope": "session",
+    "go_name": "CreateProject",
+    "parameters": {
+      "CompanyID": "cmp_01j5abcdefghjkmnpqrstvwxyz"
+    },
+    "body": {
+      "name": "Order assistant"
+    },
+    "status": 201,
+    "response": {
+      "data": {
+        "id": "prj_01j5abcdefghjkmnpqrstvwxyz",
+        "company_id": "cmp_01j5abcdefghjkmnpqrstvwxyz",
+        "name": "Order assistant",
+        "description": null,
+        "created_at": "2026-01-01T00:00:00Z",
+        "updated_at": "2026-01-01T00:00:00Z"
+      }
+    }
+  },
+  {
+    "id": "getCompanyBillingWallet",
+    "scope": "session",
+    "go_name": "GetCompanyBillingWallet",
+    "parameters": {
+      "CompanyID": "cmp_01j5abcdefghjkmnpqrstvwxyz"
+    },
+    "body": null,
+    "status": 200,
+    "response": {
+      "data": {
+        "company_id": "xxxxxxx",
+        "currency": "EUR",
+        "balance": null,
+        "reserved": null,
+        "available": null,
+        "revision": 0,
+        "enabled": true,
+        "payments_configured": true,
+        "payment_method_configured": true,
+        "auto_recharge": {
+          "enabled": true,
+          "amount": "xxxxxxx",
+          "threshold": "xxxxxxx",
+          "state": "disabled",
+          "consent_version": null
+        }
+      }
+    }
+  },
+  {
+    "id": "listCompanyBillingTransactions",
+    "scope": "session",
+    "go_name": "ListCompanyBillingTransactions",
+    "parameters": {
+      "CompanyID": "cmp_01j5abcdefghjkmnpqrstvwxyz"
+    },
+    "body": null,
+    "status": 200,
+    "response": {
+      "data": [],
+      "links": {},
+      "meta": {}
+    }
+  },
+  {
+    "id": "quoteCompanyBillingTopup",
+    "scope": "session",
+    "go_name": "QuoteCompanyBillingTopup",
+    "parameters": {
+      "CompanyID": "cmp_01j5abcdefghjkmnpqrstvwxyz"
+    },
+    "body": {
+      "credit_amount": "100.00"
+    },
+    "status": 200,
+    "response": {
+      "data": {
+        "credit_amount": "100.000000000000",
+        "amount_before_tax": "100.000000000000",
+        "currency": "EUR",
+        "quote_version": "xxxxxxx",
+        "tax_status": "xxxxxxx"
+      }
+    }
+  },
+  {
+    "id": "createCompanyBillingTopup",
+    "scope": "session",
+    "go_name": "CreateCompanyBillingTopup",
+    "parameters": {
+      "CompanyID": "cmp_01j5abcdefghjkmnpqrstvwxyz"
+    },
+    "body": {
+      "credit_amount": "1",
+      "quote_version": "xxxxxxx"
+    },
+    "status": 200,
+    "response": {
+      "data": {
+        "topup_id": "xxxxxxx",
+        "checkout_url": "https://example.invalid/fixture",
+        "credit_amount": "xxxxxxx",
+        "amount_before_tax": "xxxxxxx",
+        "currency": "EUR",
+        "quote_version": "xxxxxxx",
+        "tax_status": "xxxxxxx"
+      }
+    }
+  },
+  {
+    "id": "setupCompanyBillingPaymentMethod",
+    "scope": "session",
+    "go_name": "SetupCompanyBillingPaymentMethod",
+    "parameters": {
+      "CompanyID": "cmp_01j5abcdefghjkmnpqrstvwxyz"
+    },
+    "body": {
+      "consent_version": "xxxxxxx"
+    },
+    "status": 200,
+    "response": {
+      "data": {
+        "setup_id": "xxxxxxx",
+        "checkout_url": "https://example.invalid/fixture",
+        "consent_version": "xxxxxxx"
+      }
+    }
+  },
+  {
+    "id": "updateCompanyAutoRecharge",
+    "scope": "session",
+    "go_name": "UpdateCompanyAutoRecharge",
+    "parameters": {
+      "CompanyID": "cmp_01j5abcdefghjkmnpqrstvwxyz"
+    },
+    "body": {
+      "enabled": true
+    },
+    "status": 200,
+    "response": {
+      "data": {
+        "enabled": true,
+        "amount": "xxxxxxx",
+        "threshold": "xxxxxxx",
+        "state": "disabled",
+        "consent_version": null
+      }
+    }
+  },
+  {
+    "id": "receiveStripeBillingWebhook",
+    "scope": "public",
+    "go_name": "ReceiveStripeBillingWebhook",
+    "parameters": {
+      "StripeSignature": "xxxxxxx"
+    },
+    "body": {},
+    "status": 200,
+    "response": {
+      "status": "ok"
+    }
+  },
+  {
+    "id": "getProjectSpendLimit",
+    "scope": "session",
+    "go_name": "GetProjectSpendLimit",
+    "parameters": {
+      "ProjectID": "prj_01j5abcdefghjkmnpqrstvwxyz"
+    },
+    "body": null,
+    "status": 200,
+    "response": {
+      "data": {
+        "scope": "project",
+        "scope_id": "xxxxxxx",
+        "project_id": "xxxxxxx",
+        "api_key_id": null,
+        "amount": null,
+        "reset": {
+          "unit": "hour",
+          "every": 1,
+          "anchor_at": "2026-01-01T00:00:00Z",
+          "timezone": "xxxxxxx"
+        },
+        "period": {
+          "starts_at": "2026-01-01T00:00:00Z",
+          "ends_at": null,
+          "spent": "xxxxxxx",
+          "reserved": "xxxxxxx",
+          "remaining": null,
+          "reset_version": 0
+        },
+        "can_manage": true
+      }
+    }
+  },
+  {
+    "id": "updateProjectSpendLimit",
+    "scope": "session",
+    "go_name": "UpdateProjectSpendLimit",
+    "parameters": {
+      "ProjectID": "prj_01j5abcdefghjkmnpqrstvwxyz"
+    },
+    "body": {
+      "amount": null,
+      "reset": {
+        "unit": "hour",
+        "every": 1,
+        "anchor_at": "2026-01-01T00:00:00Z",
+        "timezone": "xxxxxxx"
+      }
+    },
+    "status": 200,
+    "response": {
+      "data": {
+        "scope": "project",
+        "scope_id": "xxxxxxx",
+        "project_id": "xxxxxxx",
+        "api_key_id": null,
+        "amount": null,
+        "reset": {
+          "unit": "hour",
+          "every": 1,
+          "anchor_at": "2026-01-01T00:00:00Z",
+          "timezone": "xxxxxxx"
+        },
+        "period": {
+          "starts_at": "2026-01-01T00:00:00Z",
+          "ends_at": null,
+          "spent": "xxxxxxx",
+          "reserved": "xxxxxxx",
+          "remaining": null,
+          "reset_version": 0
+        },
+        "can_manage": true
+      }
+    }
+  },
+  {
+    "id": "getApiKeySpendLimit",
+    "scope": "session",
+    "go_name": "GetAPIKeySpendLimit",
+    "parameters": {
+      "KeyID": "key_01j5abcdefghjkmnpqrstvwxyz",
+      "XEnvaiProjectID": "prj_01j5abcdefghjkmnpqrstvwxyz"
+    },
+    "body": null,
+    "status": 200,
+    "response": {
+      "data": {
+        "scope": "project",
+        "scope_id": "xxxxxxx",
+        "project_id": "xxxxxxx",
+        "api_key_id": null,
+        "amount": null,
+        "reset": {
+          "unit": "hour",
+          "every": 1,
+          "anchor_at": "2026-01-01T00:00:00Z",
+          "timezone": "xxxxxxx"
+        },
+        "period": {
+          "starts_at": "2026-01-01T00:00:00Z",
+          "ends_at": null,
+          "spent": "xxxxxxx",
+          "reserved": "xxxxxxx",
+          "remaining": null,
+          "reset_version": 0
+        },
+        "can_manage": true
+      }
+    }
+  },
+  {
+    "id": "updateApiKeySpendLimit",
+    "scope": "session",
+    "go_name": "UpdateAPIKeySpendLimit",
+    "parameters": {
+      "KeyID": "key_01j5abcdefghjkmnpqrstvwxyz",
+      "XEnvaiProjectID": "prj_01j5abcdefghjkmnpqrstvwxyz"
+    },
+    "body": {
+      "amount": null,
+      "reset": {
+        "unit": "hour",
+        "every": 1,
+        "anchor_at": "2026-01-01T00:00:00Z",
+        "timezone": "xxxxxxx"
+      }
+    },
+    "status": 200,
+    "response": {
+      "data": {
+        "scope": "project",
+        "scope_id": "xxxxxxx",
+        "project_id": "xxxxxxx",
+        "api_key_id": null,
+        "amount": null,
+        "reset": {
+          "unit": "hour",
+          "every": 1,
+          "anchor_at": "2026-01-01T00:00:00Z",
+          "timezone": "xxxxxxx"
+        },
+        "period": {
+          "starts_at": "2026-01-01T00:00:00Z",
+          "ends_at": null,
+          "spent": "xxxxxxx",
+          "reserved": "xxxxxxx",
+          "remaining": null,
+          "reset_version": 0
+        },
+        "can_manage": true
+      }
+    }
+  },
+  {
+    "id": "getProject",
+    "scope": "session",
+    "go_name": "GetProject",
+    "parameters": {
+      "ProjectID": "prj_01j5abcdefghjkmnpqrstvwxyz"
+    },
+    "body": null,
+    "status": 200,
+    "response": {
+      "data": {
+        "id": "prj_01j5abcdefghjkmnpqrstvwxyz",
+        "company_id": "cmp_01j5abcdefghjkmnpqrstvwxyz",
+        "name": "Order assistant",
+        "description": null,
+        "created_at": "2026-01-01T00:00:00Z",
+        "updated_at": "2026-01-01T00:00:00Z"
+      }
+    }
+  },
+  {
+    "id": "updateProject",
+    "scope": "session",
+    "go_name": "UpdateProject",
+    "parameters": {
+      "ProjectID": "prj_01j5abcdefghjkmnpqrstvwxyz"
+    },
+    "body": {
+      "name": "xxxxxxx"
+    },
+    "status": 200,
+    "response": {
+      "data": {
+        "id": "prj_01j5abcdefghjkmnpqrstvwxyz",
+        "company_id": "cmp_01j5abcdefghjkmnpqrstvwxyz",
+        "name": "Order assistant",
+        "description": null,
+        "created_at": "2026-01-01T00:00:00Z",
+        "updated_at": "2026-01-01T00:00:00Z"
+      }
+    }
+  },
+  {
+    "id": "deleteProject",
+    "scope": "session",
+    "go_name": "DeleteProject",
+    "parameters": {
+      "ProjectID": "prj_01j5abcdefghjkmnpqrstvwxyz"
+    },
+    "body": null,
+    "status": 200,
+    "response": {
+      "data": {
+        "resource_type": "workspace",
+        "resource_id": "xxxxxxx",
+        "cleanup": []
+      }
+    }
+  },
+  {
+    "id": "listProjectMembers",
+    "scope": "session",
+    "go_name": "ListProjectMembers",
+    "parameters": {
+      "ProjectID": "prj_01j5abcdefghjkmnpqrstvwxyz"
+    },
+    "body": null,
+    "status": 200,
+    "response": {
+      "data": [],
+      "links": {},
+      "meta": {}
+    }
+  },
+  {
+    "id": "assignProjectMember",
+    "scope": "session",
+    "go_name": "AssignProjectMember",
+    "parameters": {
+      "ProjectID": "prj_01j5abcdefghjkmnpqrstvwxyz",
+      "UserID": "usr_01j5abcdefghjkmnpqrstvwxyz"
+    },
+    "body": null,
+    "status": 200,
+    "response": {
+      "data": {
+        "id": "pmb_01j5abcdefghjkmnpqrstvwxyz",
+        "company_id": "cmp_01j5abcdefghjkmnpqrstvwxyz",
+        "project_id": "prj_01j5abcdefghjkmnpqrstvwxyz",
+        "user_id": "usr_01j5abcdefghjkmnpqrstvwxyz",
+        "name": null,
+        "email": null,
+        "created_at": "2026-01-01T00:00:00Z",
+        "updated_at": "2026-01-01T00:00:00Z"
+      }
+    }
+  },
+  {
+    "id": "unassignProjectMember",
+    "scope": "session",
+    "go_name": "UnassignProjectMember",
+    "parameters": {
+      "ProjectID": "prj_01j5abcdefghjkmnpqrstvwxyz",
+      "UserID": "usr_01j5abcdefghjkmnpqrstvwxyz"
+    },
+    "body": null,
+    "status": 204,
+    "response": null
+  },
+  {
+    "id": "listUsers",
+    "scope": "session",
+    "go_name": "ListUsers",
+    "parameters": {},
+    "body": null,
+    "status": 200,
+    "response": {
+      "data": [],
+      "links": {},
+      "meta": {}
+    }
+  },
+  {
+    "id": "getUser",
+    "scope": "session",
+    "go_name": "GetUser",
+    "parameters": {
+      "UserID": "usr_01j5abcdefghjkmnpqrstvwxyz"
+    },
+    "body": null,
+    "status": 200,
+    "response": {
+      "data": {
+        "id": "usr_01j5abcdefghjkmnpqrstvwxyz",
+        "name": "Ada Lovelace",
+        "email": "ada@example.com",
+        "email_verified": true,
+        "email_verified_at": null,
+        "is_super_admin": true
+      }
+    }
+  },
+  {
+    "id": "updateUserPlatformRole",
+    "scope": "session",
+    "go_name": "UpdateUserPlatformRole",
+    "parameters": {
+      "UserID": "usr_01j5abcdefghjkmnpqrstvwxyz"
+    },
+    "body": {
+      "is_super_admin": true
+    },
+    "status": 200,
+    "response": {
+      "data": {
+        "id": "usr_01j5abcdefghjkmnpqrstvwxyz",
+        "name": "Ada Lovelace",
+        "email": "ada@example.com",
+        "email_verified": true,
+        "email_verified_at": null,
+        "is_super_admin": true
+      }
+    }
+  },
+  {
+    "id": "receiveElevenLabsCallback",
+    "scope": "public",
+    "go_name": "ReceiveElevenLabsCallback",
+    "parameters": {
+      "ElevenLabsSignature": "xxxxxxx"
+    },
+    "body": "synthetic-byte-payload",
+    "status": 200,
+    "response": {
+      "accepted": true,
+      "duplicate": true
+    }
+  },
+  {
+    "id": "internalWikiDispatch",
+    "scope": "internalServiceBearer",
+    "go_name": "InternalWikiDispatch",
+    "parameters": {},
+    "body": {
+      "project_id": "xxxxxxx",
+      "api_key_id": "xxxxxxx",
+      "workspace_id": "xxxxxxx",
+      "actor": {
+        "operation_id": "xxxxxxx",
+        "claim_token": "xxxxxxx",
+        "fence": 1
+      },
+      "action": "xxxxxxx",
+      "arguments": {}
+    },
+    "status": 200,
+    "response": {
+      "data": {}
+    }
+  },
+  {
+    "id": "internalChatAttachmentResolve",
+    "scope": "internalServiceBearer",
+    "go_name": "InternalChatAttachmentResolve",
+    "parameters": {},
+    "body": {
+      "project_id": "prj_qa",
+      "api_key_id": "key_qa",
+      "workspace_id": "wsp_qa",
+      "chat_id": "cht_qa",
+      "message": "synthetic",
+      "idempotency_key": "qa-fixture",
+      "attachment_ids": []
+    },
+    "status": 200,
+    "response": {
+      "data": {
+        "project_id": "prj_qa",
+        "api_key_id": "key_qa",
+        "input_id": "cmi_qa",
+        "turn_id": "cmpl_qa",
+        "message": "synthetic",
+        "prepared_input": "synthetic",
+        "manifest": [],
+        "accepted": true
+      }
+    }
+  },
+  {
+    "id": "checkAdmissionBilling",
+    "scope": "billingServiceSignature",
+    "go_name": "CheckAdmissionBilling",
+    "parameters": {},
+    "body": {
+      "project_id": "xxxxxxx",
+      "api_key_id": "xxxxxxx",
+      "workspace_id": "xxxxxxx",
+      "chat_id": "xxxxxxx"
+    },
+    "status": 200,
+    "response": {
+      "data": {
+        "allowed": true
+      }
+    }
+  },
+  {
+    "id": "reserveBilling",
+    "scope": "billingServiceSignature",
+    "go_name": "ReserveBilling",
+    "parameters": {},
+    "body": {
+      "invocation_id": "xxxxxxx",
+      "owner_token": "xxxxxxx",
+      "project_id": "xxxxxxx",
+      "api_key_id": "xxxxxxx",
+      "workspace_id": "xxxxxxx",
+      "origin_type": "turn",
+      "origin_id": "xxxxxxx"
+    },
+    "status": 200,
+    "response": {
+      "data": {
+        "reservation_id": "bres_01ARZ3NDEKTSV4RRFFQ69G5FAV",
+        "max_amount": "1",
+        "currency": "EUR",
+        "max_tokens": 0,
+        "max_price": {
+          "prompt": "1",
+          "completion": "1",
+          "request": "1"
+        },
+        "status": "held"
+      }
+    }
+  },
+  {
+    "id": "settleBilling",
+    "scope": "billingServiceSignature",
+    "go_name": "SettleBilling",
+    "parameters": {
+      "ReservationID": "bres_01ARZ3NDEKTSV4RRFFQ69G5FAV"
+    },
+    "body": {
+      "invocation_id": "xxxxxxx",
+      "owner_token": "xxxxxxx",
+      "project_id": "xxxxxxx",
+      "api_key_id": "xxxxxxx",
+      "workspace_id": "xxxxxxx",
+      "origin_type": "turn",
+      "origin_id": "xxxxxxx"
+    },
+    "status": 200,
+    "response": {
+      "data": {
+        "reservation_id": "bres_01ARZ3NDEKTSV4RRFFQ69G5FAV",
+        "status": "settled",
+        "notices": []
+      }
+    }
+  },
+  {
+    "id": "releaseBilling",
+    "scope": "billingServiceSignature",
+    "go_name": "ReleaseBilling",
+    "parameters": {
+      "ReservationID": "bres_01ARZ3NDEKTSV4RRFFQ69G5FAV"
+    },
+    "body": {
+      "invocation_id": "xxxxxxx",
+      "owner_token": "xxxxxxx",
+      "project_id": "xxxxxxx",
+      "api_key_id": "xxxxxxx",
+      "workspace_id": "xxxxxxx",
+      "origin_type": "turn",
+      "origin_id": "xxxxxxx"
+    },
+    "status": 200,
+    "response": {
+      "data": {
+        "reservation_id": "bres_01ARZ3NDEKTSV4RRFFQ69G5FAV",
+        "status": "released"
+      }
+    }
+  }
+]

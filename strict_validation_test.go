@@ -65,7 +65,7 @@ func TestStrictValidationRejectsMutationBeforeAnyHTTP(t *testing.T) {
 }
 func TestStrictValidationCanonicalOperationCoverage(t *testing.T) {
 	c := testClient(t, func(http.ResponseWriter, *http.Request) { t.Fatal("schema lookup made network call") })
-	if len(c.operations) != 93 {
+	if len(c.operations) != 150 {
 		t.Fatal(len(c.operations))
 	}
 	for id, op := range c.operations {
@@ -82,7 +82,7 @@ func TestStrictValidationCanonicalOperationCoverage(t *testing.T) {
 					t.Fatal("unresolvable canonical schema", pointer, err)
 				}
 			}
-			for _, media := range []string{"application/json", "multipart/form-data"} {
+			for _, media := range []string{"application/json", "multipart/form-data", "application/octet-stream"} {
 				p := pointer + "/requestBody/content/" + pointerToken(media) + "/schema"
 				schema, err := canonicalNode(p)
 				if err != nil {

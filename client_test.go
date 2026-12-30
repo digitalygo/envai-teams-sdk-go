@@ -62,7 +62,7 @@ func TestGeneratedOperationInventoryAndTypedMethods(t *testing.T) {
 		Path          string `json:"path"`
 		Authenticated bool   `json:"authenticated"`
 	}](t, "operations.json")
-	if len(cases) != 93 || len(inventory) != 93 {
+	if len(cases) != 93 || len(inventory) != 150 {
 		t.Fatal("contract inventory changed")
 	}
 	for _, tc := range cases {
