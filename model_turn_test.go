@@ -166,7 +166,7 @@ func TestModelErrorsAndNoRetry(t *testing.T) {
 
 func TestModelSelectableFalseRetained(t *testing.T) {
 	c := testClient(t, func(w http.ResponseWriter, r *http.Request) {
-		fmt.Fprint(w, `{"object":"list","data":[{"id":"vendor/model","object":"model","created":0,"owned_by":"vendor","type":"llm","deprecated":false,"selectable":false,"sunset_at":null}],"defaults":{}}`)
+		fmt.Fprint(w, `{"object":"list","data":[{"id":"vendor/model","object":"model","created":0,"owned_by":"vendor","type":"llm","deprecated":false,"selectable":false,"sunset_at":null}],"defaults":{"orchestrator":null,"subagent":null}}`)
 	})
 	list, err := c.ListModels(context.Background(), ListModelsParams{})
 	if err != nil || len(list.Data) != 1 {

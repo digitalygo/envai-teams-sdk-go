@@ -6,6 +6,13 @@ api=yaml.load((root/'contract/openapi.yaml').read_text(),Loader=Loader)
 schemas=api['components']['schemas']
 allowed_operations=set(json.loads((root/'scripts/sdk-operations.json').read_text()))
 (root/'contract/openapi.json').write_text(json.dumps(api,indent=2)+'\n')
+# SDK-local compatibility with the deployed /models response: role defaults
+# are required but null when not configured. Preserve the authoritative
+# historical YAML/JSON mirror above; only the generated DTO sees this overlay.
+for key in ('orchestrator','subagent'):
+ prop=schemas['ModelDefaults']['properties'][key]
+ if prop.get('type')=='string':prop['type']=['string','null']
+
 def name(x):
  x=re.sub(r'[^A-Za-z0-9]+',' ',x)
  s=''.join(p[0].upper()+p[1:] for p in x.split())
@@ -70,6 +77,9 @@ def unknown_methods(n,s):
  # on to use: both are hydrated from their exact canonical keys only, after
  # the schema check, so a case-variant alias can never satisfy or override any
  # typed field and stays opaque extension data instead.
+ if n in ('ModelDefaults','ModelList'):
+  check='_,err:=requiredModelDefaultFields(b);' if n=='ModelDefaults' else '_,_,err:=requiredModelCatalogDefaults(b);'
+  return 'func(v *'+n+') UnmarshalJSON(b []byte)error{'+check+'if err!=nil{return err};type plain '+n+';body,extra,err:=exactCanonicalFields(b,[]string{'+keys+'});if err!=nil{return err};var out plain;if err:=json.Unmarshal(body,&out);err!=nil{return err};out.Extra=extra;*v='+n+'(out);return nil}\nfunc(v '+n+') MarshalJSON()([]byte,error){type plain '+n+';return marshalUnknown(plain(v),v.Extra)}\n'
  if n in ('ChatMessageAccepted','ChatAttachment'):
   return 'func(v *'+n+') UnmarshalJSON(b []byte)error{'+validation+'type plain '+n+';body,extra,err:=exactCanonicalFields(b,[]string{'+keys+'});if err!=nil{return err};var out plain;if err:=json.Unmarshal(body,&out);err!=nil{return err};out.Extra=extra;*v='+n+'(out);return nil}\nfunc(v '+n+') MarshalJSON()([]byte,error){type plain '+n+';return marshalUnknown(plain(v),v.Extra)}\n'
  return 'func(v *'+n+') UnmarshalJSON(b []byte)error{'+validation+'type plain '+n+';var out plain;if err:=json.Unmarshal(b,&out);err!=nil{return err};extra,err:=unknownFields(b,[]string{'+keys+'});if err!=nil{return err};out.Extra=extra;*v='+n+'(out);return nil}\nfunc(v '+n+') MarshalJSON()([]byte,error){type plain '+n+';return marshalUnknown(plain(v),v.Extra)}\n'

@@ -273,6 +273,15 @@ func (c *Client) validateStrictResponse(op operation, status int, raw []byte) er
 			return strictContractError(op, "capabilities")
 		}
 	}
+	// The pinned server schema predates nullable role defaults. Validate the
+	// actual required string/null members, then project only explicit nulls
+	// for historical schema validation. Decode the original response bytes.
+	if op.ID == "listModels" {
+		raw, err = projectModelDefaultsForStrictValidation(raw)
+		if err != nil {
+			return strictContractError(op, "model defaults")
+		}
+	}
 	if err = validateSchema("openapi.json", schemaPointer, raw); err != nil {
 		return strictContractError(op, "JSON success body")
 	}

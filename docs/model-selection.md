@@ -54,6 +54,18 @@ if err != nil {
 
 The fragment assumes existing imports (`context`, `encoding/json`, `errors`, `github.com/digitalygo/envai-teams-sdk-go`) and existing `ctx`, `client`, and `chat` variables. It returns errors between calls, and subsequent calls omitting `Model` use the normal configured cascade.
 
+## Catalog defaults
+
+`ListModels` returns `ModelDefaults.Orchestrator` and `ModelDefaults.Subagent`
+as `*string`. The API always includes both keys; a `nil` pointer means that
+role has no configured default. A non-nil pointer preserves the exact reported
+string, including an empty string. Missing keys and non-string/non-null values
+are invalid, in both normal and strict-validation mode. Guard before
+dereferencing, e.g. `if list.Defaults.Orchestrator != nil { model = *list.Defaults.Orchestrator }`.
+Alpha callers that formerly used these fields as plain strings must update for
+the nullable pointer types. The bundled historical contract snapshot is
+unchanged; the compatibility overlay is scoped to these two values only.
+
 ## Rules
 
 - Use an exact, case-sensitive `id` copied from an `llm` entry of `GET /models`. The SDK does not trim, fold case, translate aliases or prefetch the catalog. It keeps no client-side model list and applies no allowlist.

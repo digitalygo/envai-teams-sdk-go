@@ -4299,13 +4299,17 @@ type ModelList struct {
 }
 
 func (v *ModelList) UnmarshalJSON(b []byte) error {
-	type plain ModelList
-	var out plain
-	if err := json.Unmarshal(b, &out); err != nil {
+	_, _, err := requiredModelCatalogDefaults(b)
+	if err != nil {
 		return err
 	}
-	extra, err := unknownFields(b, []string{"object", "data", "defaults"})
+	type plain ModelList
+	body, extra, err := exactCanonicalFields(b, []string{"object", "data", "defaults"})
 	if err != nil {
+		return err
+	}
+	var out plain
+	if err := json.Unmarshal(body, &out); err != nil {
 		return err
 	}
 	out.Extra = extra
@@ -4453,19 +4457,23 @@ func (v TeamModelEntry) MarshalJSON() ([]byte, error) {
 }
 
 type ModelDefaults struct {
-	Orchestrator string                     `json:"orchestrator"`
-	Subagent     string                     `json:"subagent"`
+	Orchestrator *string                    `json:"orchestrator"`
+	Subagent     *string                    `json:"subagent"`
 	Extra        map[string]json.RawMessage `json:"-"`
 }
 
 func (v *ModelDefaults) UnmarshalJSON(b []byte) error {
-	type plain ModelDefaults
-	var out plain
-	if err := json.Unmarshal(b, &out); err != nil {
+	_, err := requiredModelDefaultFields(b)
+	if err != nil {
 		return err
 	}
-	extra, err := unknownFields(b, []string{"orchestrator", "subagent"})
+	type plain ModelDefaults
+	body, extra, err := exactCanonicalFields(b, []string{"orchestrator", "subagent"})
 	if err != nil {
+		return err
+	}
+	var out plain
+	if err := json.Unmarshal(body, &out); err != nil {
 		return err
 	}
 	out.Extra = extra

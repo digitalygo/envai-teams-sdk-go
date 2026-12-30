@@ -556,7 +556,7 @@ func TestToolingClientAdapterAndNoMutationRetry(t *testing.T) {
 		w.Header().Set("Content-Type", "application/json")
 		switch {
 		case strings.HasSuffix(r.URL.Path, "/models"):
-			fmt.Fprint(w, `{"object":"list","data":[{"id":"test-model"}],"defaults":{}}`)
+			fmt.Fprint(w, `{"object":"list","data":[{"id":"test-model"}],"defaults":{"orchestrator":null,"subagent":null}}`)
 		case r.Method == "GET":
 			fmt.Fprint(w, `{"data":[]}`)
 		default:
@@ -717,7 +717,7 @@ func TestToolingCLIRemotePlanAndDryRun(t *testing.T) {
 			mutations++
 		}
 		if strings.HasSuffix(r.URL.Path, "/models") {
-			fmt.Fprint(w, `{"object":"list","data":[],"defaults":{}}`)
+			fmt.Fprint(w, `{"object":"list","data":[],"defaults":{"orchestrator":null,"subagent":null}}`)
 		} else {
 			fmt.Fprint(w, `{"data":[]}`)
 		}
