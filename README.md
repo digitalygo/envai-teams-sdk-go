@@ -5,29 +5,29 @@
 
 Typed Go client for the Envai Teams HTTP API and Agent Team Protocol (ATP v3, with strict historical v2 replay). Requires Go 1.25 or newer. Use a supported, security-patched Go release in production.
 
-The published **alpha prerelease** is [`v1.0.0-alpha.5`](https://github.com/digitalygo/envai-teams-sdk-go/releases/tag/v1.0.0-alpha.5). Pin this version for reproducible use. Prerelease APIs may change; review upgrades before production use.
+The existing published baseline is [`v1.0.0`](https://github.com/digitalygo/envai-teams-sdk-go/releases/tag/v1.0.0). This source checkout adds the certified protected-context and tool PII protocol for the next release. Pin a reviewed commit for the new features until the release is available.
 
-Includes named, typed methods covering all **150 pinned operations** across independent credential scopes (the existing project client retains 90 callable operations plus 3 unsupported API-key stubs), **42 typed ATP events**, SSE streaming, turn helpers, and opt-in signed client tools. No local filesystem or shell handlers are installed.
+Includes named, typed methods covering the scoped **151-operation effective contract** across independent credential scopes (94 project operations, 91 callable plus 3 unsupported API-key stubs), **42 typed ATP events**, SSE streaming, turn helpers, and opt-in signed client tools. No local filesystem or shell handlers are installed.
 
 > [!note]
-> The 14 project-scoped operations described in [Project resources, deletion and observability](#project-resources-deletion-and-observability) are **unreleased**. They exist in the current source checkout. The published `v1.0.0-alpha.5` does not contain them, and this documentation makes no claim about a future tag, publication or version. Select a reviewed commit SHA to use them.
+> The new protected-context route and tool-field policy are implemented in this source checkout, not the previously published v1.0.0 baseline. See [protected context and field-level PII](docs/protected-context.md) for the corresponding Teams contract and feature requirements.
 
-- [Getting started and configuration](https://github.com/digitalygo/envai-teams-sdk-go/blob/alpha/docs/getting-started.md)
+- [Getting started and configuration](https://github.com/digitalygo/envai-teams-sdk-go/blob/main/docs/getting-started.md)
 - [Definitions compiler, reconciliation and CLI](docs/definitions.md)
-- [HTTP API reference](https://github.com/digitalygo/envai-teams-sdk-go/blob/alpha/docs/api-reference.md) (the repository copy, [docs/api-reference.md](docs/api-reference.md), also covers the unreleased project operations)
-- [Streaming, recovery, and errors](https://github.com/digitalygo/envai-teams-sdk-go/blob/alpha/docs/streaming.md)
-- [Client-tool safety and deployment](https://github.com/digitalygo/envai-teams-sdk-go/blob/alpha/docs/client-tools.md)
-- [Runnable quickstart](https://github.com/digitalygo/envai-teams-sdk-go/blob/alpha/examples/quickstart/main.go) and [echo handler](https://github.com/digitalygo/envai-teams-sdk-go/blob/alpha/examples/echo/main.go)
+- [HTTP API reference](https://github.com/digitalygo/envai-teams-sdk-go/blob/main/docs/api-reference.md) (the repository copy, [docs/api-reference.md](docs/api-reference.md), also covers the unreleased project operations)
+- [Streaming, recovery, and errors](https://github.com/digitalygo/envai-teams-sdk-go/blob/main/docs/streaming.md)
+- [Client-tool safety and deployment](https://github.com/digitalygo/envai-teams-sdk-go/blob/main/docs/client-tools.md)
+- [Runnable quickstart](https://github.com/digitalygo/envai-teams-sdk-go/blob/main/examples/quickstart/main.go) and [echo handler](https://github.com/digitalygo/envai-teams-sdk-go/blob/main/examples/echo/main.go)
 
 ## Use
 
 Install the published Go module inside your application module:
 
 ```sh
-go get github.com/digitalygo/envai-teams-sdk-go@v1.0.0-alpha.5
+go get github.com/digitalygo/envai-teams-sdk-go@v1.0.0
 ```
 
-The tagged module is available through the public Go module proxy. Commit `go.mod` and `go.sum` to preserve the selected version. For unreleased changes, explicitly select a reviewed commit SHA or the moving `alpha` branch instead. Configure `ENVAI_BASE_URL`, `ENVAI_API_KEY`, and an existing `ENVAI_TEAM_ID` before using the complete [quickstart](https://github.com/digitalygo/envai-teams-sdk-go/blob/alpha/examples/quickstart/main.go). It creates a workspace and chat and starts a billable turn. The following is a fragment inside a function with a `ctx`, an `envai` import, and an `os` import:
+The tagged module is available through the public Go module proxy. Commit `go.mod` and `go.sum` to preserve the selected version. For unreleased changes, explicitly select a reviewed commit SHA instead. Configure `ENVAI_BASE_URL`, `ENVAI_API_KEY`, and an existing `ENVAI_TEAM_ID` before using the complete [quickstart](https://github.com/digitalygo/envai-teams-sdk-go/blob/main/examples/quickstart/main.go). It creates a workspace and chat and starts a billable turn. The following is a fragment inside a function with a `ctx`, an `envai` import, and an `os` import:
 
 ```go
 client, err := envai.New(envai.Config{
@@ -161,7 +161,7 @@ See [native background tasks](docs/background-tasks.md) for opt-in task sessions
 
 ## Project resources, deletion and observability
 
-Unreleased. Pinned canonical contract: `digitalygo/envai-teams` at `3d0ea93c37c311d37311a352781117978d7c27b7`. The existing project-key surface remains 93 methods (90 callable plus 3 API-key stubs), including dictionary recovery. The following fourteen project methods were added relative to the earlier 78-method subset; separate scoped clients now complete the pinned 150-operation catalog.
+The historical 150-operation baseline is pinned to Envai Teams commit `3d0ea93c37c311d37311a352781117978d7c27b7`. The current effective contract overlays certified protected context and explicit PII schemas from commit `1f1d2d0fa924d004cc5b439c5f8a3c6f782a1434`; the project-key surface contains 94 methods (91 callable plus 3 API-key stubs). The following fourteen earlier project methods remain covered by the historical baseline.
 
 | Group | Methods | Count |
 | --- | --- | --- |
@@ -229,6 +229,10 @@ Workspaces, chats, agents and teams replace UserID ownership with ProjectID and 
 
 Tool registration is project-wide, not user-wide. Use ProjectTool methods and models. Deprecated UserTool aliases forward to project-scoped operations; they do not retain user-wide visibility. A project key selects its project, and any supplied project header must match it. Definition normalization ignores server-owned identity and audit metadata.
 
-The byte-exact server snapshot contains 150 operations, now covered by explicit credential-scoped clients. The existing project client retains its 93-method surface (90 callable plus 3 discoverable API-key administration stubs). API-key list/create/delete still fail locally on the project client with ErrAPIKeyManagementUnsupported; use HumanSessionClient with its own authenticated session and CSRF token instead. See [credential-scoped clients](docs/credential-scopes.md) for scoped construction and security boundaries.
+The byte-exact base server snapshot contains 150 operations; the separate protected-context PII overlay adds one project operation. The effective scoped SDK surface is 151 operations, with 94 project methods (91 callable plus 3 discoverable API-key administration stubs). API-key list/create/delete still fail locally on the project client with ErrAPIKeyManagementUnsupported; use HumanSessionClient with its own authenticated session and CSRF token instead. See [credential-scoped clients](docs/credential-scopes.md) for scoped construction and security boundaries.
 
 Explicit historical legacy completion reads retain their frozen numeric/owner contract; current strict response validation still requires project ownership fields.
+
+### Protected context and field-level PII
+
+See [protected conversation context and tool field policy](docs/protected-context.md).

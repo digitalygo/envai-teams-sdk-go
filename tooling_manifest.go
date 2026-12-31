@@ -169,6 +169,12 @@ func (m DefinitionManifest) Validate(models map[string]bool) error {
 				if name != key || !toolNamePattern.MatchString(name) || p["kind"] != "client" {
 					return fmt.Errorf("envai: invalid client tool %s", key)
 				}
+				if policy, present := p["pii"]; present {
+					raw, err := json.Marshal(policy)
+					if err != nil || validateDefinition("openapi.json", "ToolPIIPolicy", raw) != nil {
+						return fmt.Errorf("envai: invalid PII policy for tool %s", key)
+					}
+				}
 				schema, ok := p["parameters"].(map[string]any)
 				if !ok || schema["type"] != "object" {
 					return fmt.Errorf("envai: %s parameters must be object schema", key)

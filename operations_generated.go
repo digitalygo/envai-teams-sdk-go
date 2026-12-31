@@ -2940,3 +2940,17 @@ func (c *BillingServiceClient) ReleaseBilling(ctx context.Context, req ReleaseBi
 	err := c.core.call(ctx, "releaseBilling", p, req.Body, &out)
 	return out, err
 }
+
+type RecoverProtectedContextParams struct {
+	ChatID string
+	TurnID string
+}
+
+func (c *Client) RecoverProtectedContext(ctx context.Context, req RecoverProtectedContextParams) (ProtectedContextResponse, error) {
+	p := map[string]any{}
+	p["chat_id"] = req.ChatID
+	p["turn_id"] = req.TurnID
+	var out ProtectedContextResponse
+	err := c.call(ctx, "recoverProtectedContext", p, nil, &out)
+	return out, err
+}

@@ -27,8 +27,8 @@ def verify(root):
         assert provenance['status'] == 'working-tree snapshot awaiting guarded backend publication'
     else:
         assert re.fullmatch('[0-9a-f]{40}', EXPECTED_CONTRACT_COMMIT)
-    assert provenance['protocol_version'] == 3 and provenance['operations'] == 150
-    assert provenance['server_operations'] == 150
+    assert provenance['protocol_version'] == 3 and provenance['operations'] == 151
+    assert provenance['server_operations'] == 159
     sources = provenance['sources']
     assert set(sources) == set(expected_paths), 'Incomplete source inventory'
     assert 'files' not in provenance, 'Sources and fixtures must be separated'
@@ -44,7 +44,7 @@ def verify(root):
     assert sources['events-v2.json']['git_blob_sha'] == '02b13b23cd06eacd81059d1ed99e0027769d75e4'
     fixtures = provenance['generated_fixtures']
     assert set(fixtures) == {'events-invalid.json', 'events-valid.json', 'operations.json', 'signatures.json',
-                            'sse-cases.json', 'api-cases.json', 'operation-details.json', 'schema-matrix.json', 'openapi.json', 'scoped-api-cases.json'}
+                            'sse-cases.json', 'api-cases.json', 'operation-details.json', 'schema-matrix.json', 'openapi.json', 'scoped-api-cases.json', 'pii-overlay.json'}
     shared = provenance['shared_fixtures']
     expected_shared = {str(p.relative_to(root / 'testdata')) for directory in ('wiki', 'completion-terminal', 'control-plane-http', 'v3-http', 'chat-attachments', 'parity')
                        for p in (root / 'testdata' / directory).glob('*.json')}
@@ -54,6 +54,11 @@ def verify(root):
             assert entry['origin'], name + ' origin'
             data = (root / entry['snapshot_path']).read_bytes()
             assert hashlib.sha256(data).hexdigest() == entry['sha256'], name + ' SHA256'
+    overlay = json.loads((root / 'contract/pii-overlay.json').read_text())
+    assert re.fullmatch('[0-9a-f]{40}', overlay['source_commit'])
+    assert re.fullmatch('[0-9a-f]{64}', overlay['source_sha256'])
+    assert provenance['pii_overlay_source'] == {key: overlay[key] for key in ('source_commit', 'source_sha256')}
+    assert list(overlay['paths']) == ['/atp/v3/chats/{chat_id}/protected-context']
     legacy = provenance['legacy_artifacts']['completion-v2.json']
     assert legacy['source_commit'] == '55275860c9a950eaad8e39e9d2b728149084779c'
     assert legacy['source_git_blob_sha'] == '2d3fe7581229a6fb7a798c99ecccfe5f823fa6ed'
@@ -62,11 +67,11 @@ def verify(root):
     expected = json.loads((root / 'testdata/operations.json').read_text())
     allowed = set(json.loads((root / 'scripts/sdk-operations.json').read_text()))
     ids = {op['id'] for op in actual}
-    assert len(allowed) == 150 and len(actual) == 150 and len(expected) == 150
+    assert len(allowed) == 151 and len(actual) == 151 and len(expected) == 151
     assert ids == allowed and REQUIRED_OPERATIONS <= ids
     assert API_KEY_STUBS <= ids
     project = set(json.loads((root / 'scripts/project-sdk-operations.json').read_text()))
-    assert len(project) == 93 and project == {op['id'] for op in actual if op['project_surface']}
+    assert len(project) == 94 and project == {op['id'] for op in actual if op['project_surface']}
     schema = json.loads((root / 'contract/openapi.json').read_text())
     canonical = {}
     for path, methods in schema['paths'].items():
@@ -83,7 +88,7 @@ def verify(root):
     for op in actual:
         method, path, scopes = canonical[op['id']]
         assert (op['method'], op['path'], set(op['scopes'])) == (method, path, scopes), op['id']
-    assert Counter(scope for op in actual for scope in op['scopes']) == Counter({'bearerAuth':84, 'session':100, 'public':9, 'internalServiceBearer':2, 'billingServiceSignature':4})
+    assert Counter(scope for op in actual for scope in op['scopes']) == Counter({'bearerAuth':85, 'session':100, 'public':9, 'internalServiceBearer':2, 'billingServiceSignature':4})
     assert 'getProjectLogs' in ids
     assert [{k: op[k] for k in ['id', 'method', 'path', 'authenticated']} for op in actual] == expected
     logs = next(op for op in actual if op['id'] == 'getProjectLogs')
@@ -91,4 +96,4 @@ def verify(root):
 
 if __name__ == '__main__':
     verify(pathlib.Path(__file__).resolve().parent.parent)
-    print('All 6 shared contracts, attributed fixtures and 150-operation scoped inventory verified')
+    print('All 6 shared contracts, attributed fixtures and 151-operation scoped inventory verified')

@@ -2299,16 +2299,18 @@ func (v InternalDispatchResponse) MarshalJSON() ([]byte, error) {
 }
 
 type InternalAttachmentResolveRequest struct {
-	ProjectID           string                     `json:"project_id"`
-	APIKeyID            string                     `json:"api_key_id"`
-	WorkspaceID         string                     `json:"workspace_id"`
-	ChatID              string                     `json:"chat_id"`
-	Message             Optional[string]           `json:"message,omitzero"`
-	IdempotencyKey      Optional[string]           `json:"idempotency_key,omitzero"`
-	AttachmentIDs       Optional[[]string]         `json:"attachment_ids,omitzero"`
-	DirectTextSupported Optional[bool]             `json:"direct_text_supported,omitzero"`
-	Content             Optional[json.RawMessage]  `json:"content,omitzero"`
-	Extra               map[string]json.RawMessage `json:"-"`
+	ProjectID              string                     `json:"project_id"`
+	APIKeyID               string                     `json:"api_key_id"`
+	WorkspaceID            string                     `json:"workspace_id"`
+	ChatID                 string                     `json:"chat_id"`
+	Message                Optional[string]           `json:"message,omitzero"`
+	IdempotencyKey         Optional[string]           `json:"idempotency_key,omitzero"`
+	AttachmentIDs          Optional[[]string]         `json:"attachment_ids,omitzero"`
+	DirectTextSupported    Optional[bool]             `json:"direct_text_supported,omitzero"`
+	Content                Optional[json.RawMessage]  `json:"content,omitzero"`
+	ProtectedContextDigest Optional[string]           `json:"protected_context_digest,omitzero"`
+	ToolPIIDigest          Optional[string]           `json:"tool_pii_digest,omitzero"`
+	Extra                  map[string]json.RawMessage `json:"-"`
 }
 
 func (v *InternalAttachmentResolveRequest) UnmarshalJSON(b []byte) error {
@@ -2317,7 +2319,7 @@ func (v *InternalAttachmentResolveRequest) UnmarshalJSON(b []byte) error {
 	if err := json.Unmarshal(b, &out); err != nil {
 		return err
 	}
-	extra, err := unknownFields(b, []string{"project_id", "api_key_id", "workspace_id", "chat_id", "message", "idempotency_key", "attachment_ids", "direct_text_supported", "content"})
+	extra, err := unknownFields(b, []string{"project_id", "api_key_id", "workspace_id", "chat_id", "message", "idempotency_key", "attachment_ids", "direct_text_supported", "content", "protected_context_digest", "tool_pii_digest"})
 	if err != nil {
 		return err
 	}
@@ -2817,13 +2819,16 @@ type ChatAttachmentUploadRequest struct {
 }
 
 type ChatMessageRequest struct {
-	Message       string                     `json:"message"`
-	AttachmentIDs Optional[[]string]         `json:"attachment_ids,omitzero"`
-	Model         Optional[string]           `json:"model,omitzero"`
-	StrictModel   Optional[bool]             `json:"strict_model,omitzero"`
-	Anonymize     Optional[bool]             `json:"anonymize,omitzero"`
-	Dictionary    Optional[PIIDictionary]    `json:"dictionary,omitzero"`
-	Extra         map[string]json.RawMessage `json:"-"`
+	Message          string                                `json:"message"`
+	AttachmentIDs    Optional[[]string]                    `json:"attachment_ids,omitzero"`
+	Model            Optional[string]                      `json:"model,omitzero"`
+	StrictModel      Optional[bool]                        `json:"strict_model,omitzero"`
+	Anonymize        Optional[bool]                        `json:"anonymize,omitzero"`
+	Dictionary       Optional[PIIDictionary]               `json:"dictionary,omitzero"`
+	ProtectedContext Optional[ProtectedContextInput]       `json:"protected_context,omitzero"`
+	ToolPIIFields    Optional[map[string]ToolPIISelection] `json:"tool_pii_fields,omitzero"`
+	ResumeAfterSeq   Optional[int64]                       `json:"resume_after_seq,omitzero"`
+	Extra            map[string]json.RawMessage            `json:"-"`
 }
 
 func (v *ChatMessageRequest) UnmarshalJSON(b []byte) error {
@@ -2832,7 +2837,7 @@ func (v *ChatMessageRequest) UnmarshalJSON(b []byte) error {
 	if err := json.Unmarshal(b, &out); err != nil {
 		return err
 	}
-	extra, err := unknownFields(b, []string{"message", "attachment_ids", "model", "strict_model", "anonymize", "dictionary"})
+	extra, err := unknownFields(b, []string{"message", "attachment_ids", "model", "strict_model", "anonymize", "dictionary", "protected_context", "tool_pii_fields", "resume_after_seq"})
 	if err != nil {
 		return err
 	}
@@ -2912,10 +2917,11 @@ func (v TurnAccepted) MarshalJSON() ([]byte, error) {
 }
 
 type ToolOutputRequest struct {
-	CallID  string                     `json:"call_id"`
-	Output  string                     `json:"output"`
-	IsError Optional[bool]             `json:"is_error,omitzero"`
-	Extra   map[string]json.RawMessage `json:"-"`
+	CallID    string                     `json:"call_id"`
+	Output    string                     `json:"output"`
+	PIIFields Optional[[]string]         `json:"pii_fields,omitzero"`
+	IsError   Optional[bool]             `json:"is_error,omitzero"`
+	Extra     map[string]json.RawMessage `json:"-"`
 }
 
 func (v *ToolOutputRequest) UnmarshalJSON(b []byte) error {
@@ -2924,7 +2930,7 @@ func (v *ToolOutputRequest) UnmarshalJSON(b []byte) error {
 	if err := json.Unmarshal(b, &out); err != nil {
 		return err
 	}
-	extra, err := unknownFields(b, []string{"call_id", "output", "is_error"})
+	extra, err := unknownFields(b, []string{"call_id", "output", "pii_fields", "is_error"})
 	if err != nil {
 		return err
 	}
@@ -3296,6 +3302,7 @@ type ProjectTool struct {
 	Kind           string                     `json:"kind"`
 	Description    *string                    `json:"description"`
 	Parameters     map[string]json.RawMessage `json:"parameters"`
+	PII            ToolPIIPolicy              `json:"pii"`
 	TimeoutSeconds int64                      `json:"timeout_seconds"`
 	CreatedAt      string                     `json:"created_at"`
 	UpdatedAt      string                     `json:"updated_at"`
@@ -3354,12 +3361,14 @@ type ProjectToolCreateRequest struct {
 	Kind           Optional[string]           `json:"kind,omitzero"`
 	Description    Optional[string]           `json:"description,omitzero"`
 	Parameters     map[string]json.RawMessage `json:"parameters"`
+	PII            Optional[ToolPIIPolicy]    `json:"pii,omitzero"`
 	TimeoutSeconds Optional[int64]            `json:"timeout_seconds,omitzero"`
 }
 
 type ProjectToolUpdateRequest struct {
 	Description    Optional[string]                     `json:"description,omitzero"`
 	Parameters     Optional[map[string]json.RawMessage] `json:"parameters,omitzero"`
+	PII            Optional[ToolPIIPolicy]              `json:"pii,omitzero"`
 	TimeoutSeconds Optional[int64]                      `json:"timeout_seconds,omitzero"`
 }
 
@@ -5379,6 +5388,47 @@ type ProjectActivityAnalyticsResource struct {
 	Data ProjectActivityAnalytics `json:"data"`
 }
 
+type ProtectedContextMessage struct {
+	Role       string                                           `json:"role"`
+	Content    string                                           `json:"content"`
+	Compact    Optional[bool]                                   `json:"compact,omitzero"`
+	Attachment Optional[bool]                                   `json:"attachment,omitzero"`
+	ToolCalls  Optional[[]ProtectedContextMessageToolCallsItem] `json:"tool_calls,omitzero"`
+	ToolCallID Optional[string]                                 `json:"tool_call_id,omitzero"`
+}
+
+type ProtectedContextInput struct {
+	TurnID             string                    `json:"turn_id"`
+	SourceSeq          int64                     `json:"source_seq"`
+	Messages           []ProtectedContextMessage `json:"messages"`
+	DictionaryRevision int64                     `json:"dictionary_revision"`
+	Receipt            string                    `json:"receipt"`
+	Dictionary         PIIDictionary             `json:"dictionary"`
+}
+
+type ProtectedContextResponse struct {
+	TurnID             string                    `json:"turn_id"`
+	SourceSeq          int64                     `json:"source_seq"`
+	Messages           []ProtectedContextMessage `json:"messages"`
+	DictionaryRevision int64                     `json:"dictionary_revision"`
+	Receipt            string                    `json:"receipt"`
+	Dictionary         PIIDictionary             `json:"dictionary"`
+}
+
+type ToolPIIFieldMode string
+
+type ToolPIIFieldMap map[string]ToolPIIFieldMode
+
+type ToolPIIPolicy struct {
+	Input  Optional[ToolPIIFieldMap] `json:"input,omitzero"`
+	Output Optional[ToolPIIFieldMap] `json:"output,omitzero"`
+}
+
+type ToolPIISelection struct {
+	Input  Optional[[]string] `json:"input,omitzero"`
+	Output Optional[[]string] `json:"output,omitzero"`
+}
+
 type UserTool = ProjectTool
 
 type UserToolResource = ProjectToolResource
@@ -5713,6 +5763,12 @@ type CancelDetachedTaskResult struct {
 
 type CancelDetachedTaskBody struct {
 	Subtree Optional[bool] `json:"subtree,omitzero"`
+}
+
+type ProtectedContextMessageToolCallsItem struct {
+	ID        string `json:"id"`
+	Name      string `json:"name"`
+	Arguments string `json:"arguments"`
 }
 
 type ProjectActivityAnalyticsFileReadsItem struct {

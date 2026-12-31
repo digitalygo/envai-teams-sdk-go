@@ -109,6 +109,18 @@ func definitionNormalize(kind string, p DefinitionPayload, reverse map[string]st
 	for _, k := range []string{"id", "user_id", "project_id", "created_by_user_id", "created_at", "updated_at"} {
 		delete(q, k)
 	}
+	if kind == "tool" {
+		if policy, ok := q["pii"].(map[string]any); ok {
+			for _, direction := range []string{"input", "output"} {
+				if entries, ok := policy[direction].(map[string]any); ok && len(entries) == 0 {
+					delete(policy, direction)
+				}
+			}
+			if len(policy) == 0 {
+				delete(q, "pii")
+			}
+		}
+	}
 	optional := []string{"description"}
 	if kind == "agent" {
 		optional = []string{"description", "model", "tools_enabled", "external_tools_enabled", "permissions", "config"}
@@ -549,6 +561,14 @@ func (d *Definitions) Sync(ctx context.Context, m DefinitionManifest, o Definiti
 				}
 			} else if action == "recreate" {
 				action = "create"
+			}
+			// Declarative omission means the default none policy. If a
+			// managed update removes an existing nonempty policy, explicitly
+			// clear it: the HTTP update otherwise preserves omitted policy.
+			if op.Type == "tool" && action == "update" && intended != nil {
+				if _, exists := intended["pii"]; !exists && definitionNormalize("tool", actual, nil)["pii"] != nil {
+					intended["pii"] = map[string]any{}
+				}
 			}
 			var mutationErr error
 			previous, hadPrevious := s.Resources[op.ID]

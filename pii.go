@@ -82,6 +82,34 @@ func messagePrivacy(fields map[string]json.RawMessage) (bool, error) {
 			return false, errors.New("envai: anonymize must be boolean")
 		}
 	}
+	for _, key := range []string{"protected_context", "tool_pii_fields", "resume_after_seq"} {
+		if len(aliasedKeys(fields, key)) != 0 {
+			return false, errors.New("envai: ambiguous privacy field")
+		}
+	}
+	if raw, ok := fields["protected_context"]; ok {
+		if !protected || validateDefinition("openapi.json", "ProtectedContextInput", raw) != nil {
+			return false, errors.New("envai: invalid certified protected context")
+		}
+	}
+	if raw, ok := fields["resume_after_seq"]; ok {
+		var cursor int64
+		if !protected || string(raw) == "null" || json.Unmarshal(raw, &cursor) != nil || cursor < 0 || cursor > 4503599627370495 {
+			return false, errors.New("envai: invalid protected resume cursor")
+		}
+		if snapshot, ok := fields["protected_context"]; ok {
+			var ctx ProtectedContextInput
+			if json.Unmarshal(snapshot, &ctx) != nil || cursor < ctx.SourceSeq {
+				return false, errors.New("envai: resume cursor precedes certified context")
+			}
+		}
+	}
+	if _, ok := fields["tool_pii_fields"]; ok {
+		data, _ := json.Marshal(fields)
+		if validateDefinition("openapi.json", "ChatMessageRequest", data) != nil {
+			return false, errors.New("envai: invalid tool privacy selections")
+		}
+	}
 	if raw, ok := fields["dictionary"]; ok {
 		if err := validateDefinition("openapi.json", "PIIDictionary", raw); err != nil {
 			return false, errors.New("envai: dictionary does not satisfy the placeholder and value constraints")
@@ -171,6 +199,24 @@ func validateProtectedAcceptance(status int, b []byte) error {
 }
 
 func sanitizeDictionaryFailure(err error) error {
+	return sanitizePrivacyReadFailure("recoverChatDictionary", err)
+}
+
+func protectedRecoveryCode(operation string, status int, code string) string {
+	switch operation {
+	case "recoverProtectedContext":
+		if (status == http.StatusConflict || status == http.StatusServiceUnavailable) && code == "protected_context_unavailable" {
+			return code
+		}
+	case "sendChatMessage":
+		if status == http.StatusUnprocessableEntity && code == "invalid_protected_context" || status == http.StatusConflict && code == "protected_context_conflict" {
+			return code
+		}
+	}
+	return ""
+}
+
+func sanitizePrivacyReadFailure(operation string, err error) error {
 	var api *APIError
 	var compatibility *CompatibilityError
 	var transport *TransportError
@@ -178,10 +224,9 @@ func sanitizeDictionaryFailure(err error) error {
 	case errors.As(err, &compatibility):
 		return &CompatibilityError{Reason: "dictionary recovery contract is unavailable or unconfirmed"}
 	case errors.As(err, &api):
-		// The classification is derived from the HTTP status alone. A failed
-		// privacy read is not a safe channel for server text: the returned type,
-		// code, message and details stay out of the surfaced error.
-		return &APIError{Status: api.Status}
+		// Classification uses HTTP status plus an exact context-specific recovery
+		// code, never arbitrary returned type, message, metadata or details.
+		return &APIError{Status: api.Status, Code: protectedRecoveryCode(operation, api.Status, api.Code)}
 	case errors.As(err, &transport):
 		cause := errors.New("dictionary request failed")
 		if errors.Is(err, context.Canceled) {
@@ -189,8 +234,27 @@ func sanitizeDictionaryFailure(err error) error {
 		} else if errors.Is(err, context.DeadlineExceeded) {
 			cause = context.DeadlineExceeded
 		}
-		return &TransportError{Operation: "recoverChatDictionary", Cause: cause}
+		return &TransportError{Operation: operation, Cause: cause}
 	default:
 		return &ProtocolError{"dictionary recovery failed"}
 	}
 }
+
+// Input returns the exact previously certified snapshot for a new protected turn.
+// It does not resolve any placeholders or alter the receipt or dictionary.
+func (v ProtectedContextResponse) Input() ProtectedContextInput {
+	return ProtectedContextInput(v)
+}
+
+const (
+	PIIFieldNone     ToolPIIFieldMode = "none"
+	PIIFieldRequired ToolPIIFieldMode = "required"
+	PIIFieldOptional ToolPIIFieldMode = "optional"
+)
+
+// Protected transcripts, dictionaries and receipts may contain sensitive data.
+// Keep default textual formatting redacted; JSON encoding remains the exact wire.
+func (ProtectedContextInput) String() string      { return "ProtectedContextInput([redacted])" }
+func (ProtectedContextInput) GoString() string    { return "ProtectedContextInput([redacted])" }
+func (ProtectedContextResponse) String() string   { return "ProtectedContextResponse([redacted])" }
+func (ProtectedContextResponse) GoString() string { return "ProtectedContextResponse([redacted])" }

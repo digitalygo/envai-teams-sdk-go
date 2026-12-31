@@ -4,7 +4,7 @@
 
 ## Calling conventions
 
-Every reviewed SDK operation has a method on `*envai.Client`. Pass a `context.Context` and the operation's named `Params` struct. Request/response types are in [models_generated.go](../models_generated.go); exact required fields, nullability, enums, and validation constraints are in the bundled [OpenAPI contract](../contract/openapi.yaml). IDs are opaque strings. Never derive one ID from another or use a local file path as an artifact ID.
+Every reviewed SDK operation has a method on `*envai.Client`. Pass a `context.Context` and the operation's named `Params` struct. Request/response types are in [models_generated.go](../models_generated.go); exact required fields, nullability, enums, and validation constraints are in the bundled [effective OpenAPI contract](../contract/openapi.json). IDs are opaque strings. Never derive one ID from another or use a local file path as an artifact ID.
 
 Paths below are relative to your `/api/v1` base URL, except `GetJWKS`, which uses the configured origin-level JWKS URL. Bearer authentication is omitted for public operations and signed artifact downloads. These are primitive operations, not a recommendation to use provider webhooks or image-test endpoints in an ordinary application.
 
@@ -257,7 +257,7 @@ Workspaces, chats, agents and teams replace UserID ownership with ProjectID and 
 
 Tool registration is project-wide, not user-wide. Use ProjectTool methods and models. Deprecated UserTool aliases forward to project-scoped operations; they do not retain user-wide visibility. A project key selects its project, and any supplied project header must match it. Definition normalization ignores server-owned identity and audit metadata.
 
-The byte-exact server snapshot contains 150 operations, now covered by explicit credential-scoped clients. The existing project client retains its 93-method surface (90 callable plus 3 discoverable API-key administration stubs). API-key list/create/delete still fail locally on the project client with ErrAPIKeyManagementUnsupported; use HumanSessionClient with its own authenticated session and CSRF token instead. See [credential-scoped clients](credential-scopes.md) for scoped construction and security boundaries.
+The byte-exact base server snapshot has 150 operations; the scoped PII overlay adds one. The effective SDK has 151 operations and a 94-method project surface (91 callable plus 3 discoverable API-key administration stubs). API-key list/create/delete still fail locally on the project client with ErrAPIKeyManagementUnsupported; use HumanSessionClient with its own authenticated session and CSRF token instead. See [credential-scoped clients](credential-scopes.md) for scoped construction and security boundaries.
 
 Explicit historical legacy completion reads retain their frozen numeric/owner contract; current strict response validation still requires project ownership fields.
 

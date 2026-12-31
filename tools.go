@@ -47,8 +47,9 @@ type ToolInvocation struct {
 	Arguments    json.RawMessage
 }
 type ToolResult struct {
-	Output  string
-	IsError bool
+	Output    string
+	IsError   bool
+	PIIFields []string // Optional output paths selected for this call only.
 }
 
 func JSONResult(value any) (ToolResult, error) {
@@ -61,6 +62,7 @@ type Tool struct {
 	Description string
 	Parameters  json.RawMessage
 	Timeout     time.Duration
+	PII         Optional[ToolPIIPolicy]
 	Handler     func(context.Context, ToolInvocation) (ToolResult, error)
 	schema      *jsonschema.Schema
 }
@@ -101,6 +103,20 @@ func NewRegistry(definitions ...Tool) (*Registry, error) {
 		if err != nil {
 			return nil, errors.New("envai: unsupported or invalid local tool schema")
 		}
+		if t.PII.Set {
+			if t.PII.Null {
+				return nil, errors.New("envai: invalid null tool PII policy")
+			}
+			raw, err := json.Marshal(t.PII.Value)
+			if err != nil || validateDefinition("openapi.json", "ToolPIIPolicy", raw) != nil {
+				return nil, errors.New("envai: invalid tool PII policy")
+			}
+			var cloned ToolPIIPolicy
+			if err = json.Unmarshal(raw, &cloned); err != nil {
+				return nil, errors.New("envai: invalid tool PII policy")
+			}
+			t.PII = Present(cloned)
+		}
 		t.Parameters = append(json.RawMessage(nil), t.Parameters...)
 		r.tools[t.Name] = t
 	}
@@ -117,6 +133,12 @@ func (r *Registry) Definitions() []UserToolCreateRequest {
 	for _, t := range r.tools {
 		out = append(out, UserToolCreateRequest{Name: t.Name, Description: Present(t.Description), Parameters: map[string]json.RawMessage{}, TimeoutSeconds: Present(int64(t.Timeout / time.Second))})
 		_ = json.Unmarshal(t.Parameters, &out[len(out)-1].Parameters)
+		if t.PII.Set {
+			raw, _ := json.Marshal(t.PII.Value)
+			var cloned ToolPIIPolicy
+			_ = json.Unmarshal(raw, &cloned)
+			out[len(out)-1].PII = Present(cloned)
+		}
 	}
 	return out
 }
@@ -480,7 +502,11 @@ func (r *ToolRunner) deliver(ctx context.Context, id CallIdentity, result ToolRe
 	if err := r.store.Record(ctx, id, CallSubmitted); err != nil {
 		return err
 	}
-	err := r.client.ResolveChatTool(ctx, ResolveChatToolParams{ChatID: id.ChatID, Body: ToolOutputRequest{CallID: id.CallID, Output: result.Output, IsError: Present(result.IsError)}})
+	body := ToolOutputRequest{CallID: id.CallID, Output: result.Output, IsError: Present(result.IsError)}
+	if result.PIIFields != nil {
+		body.PIIFields = Present(append([]string{}, result.PIIFields...))
+	}
+	err := r.client.ResolveChatTool(ctx, ResolveChatToolParams{ChatID: id.ChatID, Body: body})
 	state := CallResolved
 	if err != nil {
 		state = CallAmbiguous

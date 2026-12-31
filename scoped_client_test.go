@@ -280,7 +280,7 @@ func TestScopedCredentialBoundaries(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	if len(OperationInventory()) != 150 || len(project.OperationIDs()) != 93 || len(human.OperationIDs()) != 100 || len(public.OperationIDs()) != 9 || len(internal.OperationIDs()) != 2 || len(billing.OperationIDs()) != 4 {
+	if len(OperationInventory()) != 151 || len(project.OperationIDs()) != 94 || len(human.OperationIDs()) != 100 || len(public.OperationIDs()) != 9 || len(internal.OperationIDs()) != 2 || len(billing.OperationIDs()) != 4 {
 		t.Fatal("scope inventory")
 	}
 	for _, op := range OperationInventory() {

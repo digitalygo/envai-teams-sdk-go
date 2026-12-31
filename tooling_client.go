@@ -67,6 +67,11 @@ func (r ClientDefinitionRemote) Mutate(ctx context.Context, kind, action, target
 	if action == "delete" {
 		e = clone.call(ctx, action+resource, params, nil, nil)
 	} else {
+		if kind == "tool" && action == "update" {
+			p = definitionClone(p)
+			delete(p, "name")
+			delete(p, "kind")
+		}
 		e = clone.call(ctx, action+resource, params, p, &out)
 	}
 	return out, e

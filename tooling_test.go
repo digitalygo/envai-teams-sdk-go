@@ -820,3 +820,34 @@ func TestToolingLibraryFailOnDriftAndPrepareFailureInvalidateReady(t *testing.T)
 		t.Fatal("catalog error kept stale readiness")
 	}
 }
+
+func TestToolingPIIPolicyClearAndDefaultReconcile(t *testing.T) {
+	ctx := context.Background()
+	remote := &toolingFake{resources: map[string][]DefinitionPayload{}}
+	d := Definitions{Remote: remote, Store: &MemoryDefinitionStore{}, Scope: "tool-pii"}
+	m := toolingManifest()
+	m.Tools["echo"]["pii"] = map[string]any{"output": map[string]any{"/response": "required"}}
+	if _, err := d.Sync(ctx, m, DefinitionOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	delete(m.Tools["echo"], "pii")
+	if _, err := d.Sync(ctx, m, DefinitionOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	policy, ok := remote.resources["tool"][0]["pii"].(map[string]any)
+	if !ok || len(policy) != 0 {
+		t.Fatal("managed policy removal did not emit explicit clear")
+	}
+	remote.resources["tool"][0]["pii"] = map[string]any{"input": map[string]any{}, "output": map[string]any{}}
+	before := len(remote.calls)
+	if _, err := d.Sync(ctx, m, DefinitionOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	if len(remote.calls) != before {
+		t.Fatal("empty remote policy caused perpetual drift")
+	}
+	m.Tools["echo"]["pii"] = nil
+	if _, err := d.Sync(ctx, m, DefinitionOptions{}); err == nil {
+		t.Fatal("null manifest policy accepted")
+	}
+}

@@ -91,5 +91,6 @@
   "streamChatEventsLegacy",
   "getCapabilitiesLegacy",
   "getProjectUsage",
-  "getProjectLogs"
+  "getProjectLogs",
+  "recoverProtectedContext"
 ]

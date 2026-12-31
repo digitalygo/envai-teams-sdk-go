@@ -62,7 +62,7 @@ func TestGeneratedOperationInventoryAndTypedMethods(t *testing.T) {
 		Path          string `json:"path"`
 		Authenticated bool   `json:"authenticated"`
 	}](t, "operations.json")
-	if len(cases) != 93 || len(inventory) != 150 {
+	if len(cases) != 94 || len(inventory) != 151 {
 		t.Fatal("contract inventory changed")
 	}
 	for _, tc := range cases {
@@ -71,7 +71,9 @@ func TestGeneratedOperationInventoryAndTypedMethods(t *testing.T) {
 			var client *Client
 			client = testClient(t, func(w http.ResponseWriter, r *http.Request) {
 				if strings.HasSuffix(r.URL.Path, "/capabilities") && tc.ID != "getCapabilities" && tc.ID != "getCapabilitiesLegacy" {
-					if tc.ID == "recoverChatDictionary" {
+					if tc.ID == "recoverProtectedContext" {
+						fmt.Fprint(w, strings.Replace(independentCapabilities, `"features":[`, `"features":["protected_client_context_v1",`, 1))
+					} else if tc.ID == "recoverChatDictionary" {
 						fmt.Fprint(w, strings.Replace(independentCapabilities, `"features":[`, `"features":["pii_anonymization",`, 1))
 					} else if strings.Contains(tc.ID, "ChatAttachment") {
 						fmt.Fprint(w, strings.Replace(testCapabilities, `"features":[]`, `"features":["chat_attachments","chat_attachment_originals","native_deliveries","cross_team_delegation","detached_background","phase_classification","delegated_job_lifecycle","delegation_notify_origin","strict_model"]`, 1))
@@ -312,7 +314,7 @@ func TestConfigurationAndEncoding(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(c.OperationIDs()) != 93 {
+	if len(c.OperationIDs()) != 94 {
 		t.Fatal("inventory")
 	}
 	if _, err = c.requestURL(c.operations["getProjectTool"], map[string]any{"name": "../x"}); err == nil {

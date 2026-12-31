@@ -500,6 +500,10 @@
             "to"
           ]
         },
+        "pii": {
+          "input": {},
+          "output": {}
+        },
         "timeout_seconds": 120,
         "created_at": "fixture",
         "updated_at": "fixture"
@@ -544,6 +548,10 @@
           "required": [
             "to"
           ]
+        },
+        "pii": {
+          "input": {},
+          "output": {}
         },
         "timeout_seconds": 120,
         "created_at": "fixture",
@@ -592,6 +600,10 @@
           "required": [
             "to"
           ]
+        },
+        "pii": {
+          "input": {},
+          "output": {}
         },
         "timeout_seconds": 120,
         "created_at": "fixture",
@@ -2459,5 +2471,28 @@
       }
     },
     "response_view": "events"
+  },
+  {
+    "id": "recoverProtectedContext",
+    "go_name": "RecoverProtectedContext",
+    "parameters": {
+      "ChatID": "cht_01j5abcdefghjkmnpqrstvwxyz",
+      "TurnID": "cmpl_01j5abcdefghjkmnpqrstvwxyz"
+    },
+    "body": null,
+    "status": 200,
+    "response": {
+      "turn_id": "cmpl_01j5abcdefghjkmnpqrstvwxyz",
+      "source_seq": 1,
+      "messages": [
+        {
+          "role": "user",
+          "content": "fixture"
+        }
+      ],
+      "dictionary_revision": 1,
+      "receipt": "fixture",
+      "dictionary": {}
+    }
   }
 ]

@@ -3,6 +3,9 @@ root=pathlib.Path(__file__).resolve().parent.parent
 class Loader(yaml.SafeLoader):pass
 Loader.add_constructor('tag:yaml.org,2002:int',lambda loader,node:node.value if ':' in node.value else yaml.SafeLoader.construct_yaml_int(loader,node))
 api=yaml.load((root/'contract/openapi.yaml').read_text(),Loader=Loader)
+overlay=json.loads((root/'contract/pii-overlay.json').read_text())
+api['components']['schemas'].update(overlay['schemas'])
+api['paths'].update(overlay['paths'])
 schemas=api['components']['schemas']
 allowed_operations=set(json.loads((root/'scripts/sdk-operations.json').read_text()))
 project_operations=set(json.loads((root/'scripts/project-sdk-operations.json').read_text()))
@@ -21,7 +24,7 @@ for key in ('orchestrator','subagent'):
 def name(x):
  x=re.sub(r'[^A-Za-z0-9]+',' ',x)
  s=''.join(p[0].upper()+p[1:] for p in x.split())
- for a,b in [('Id','ID'),('Url','URL'),('Jwks','JWKS'),('Jwk','JWK'),('Api','API'),('Pdf','PDF'),('Llm','LLM'),('Usd','USD')]:s=s.replace(a,b)
+ for a,b in [('Id','ID'),('Url','URL'),('Jwks','JWKS'),('Jwk','JWK'),('Api','API'),('Pdf','PDF'),('Llm','LLM'),('Usd','USD'),('Pii','PII')]:s=s.replace(a,b)
  s=s.replace('IDempotency','Idempotency')
  if s=='Error':s='ErrorEnvelope'
  return s
@@ -40,6 +43,8 @@ def typ(s,hint):
  if isinstance(s.get('const'),str) or all(isinstance(x,str) for x in s.get('enum',[None])):return 'string'
  t=s.get('type')
  if isinstance(t,list): t=next((x for x in t if x!='null'),None)
+ if t=='object' and not s.get('properties') and isinstance(s.get('additionalProperties'),dict) and '$ref' in s['additionalProperties']:
+  return 'map[string]'+typ(s['additionalProperties'],hint+'Value')
  if t=='object' and not s.get('properties') and isinstance(s.get('additionalProperties'),dict) and s['additionalProperties'].get('type')=='string':
   return 'map[string]string'
  if s.get('additionalProperties') is True and not typed_open(hint): return 'map[string]json.RawMessage'
@@ -224,10 +229,20 @@ for case in cases:
  if case['id']=='sendChatMessage':
   case['body'].pop('anonymize',None)
   case['body'].pop('dictionary',None)
+  case['body'].pop('protected_context',None)
+  case['body'].pop('tool_pii_fields',None)
+  case['body'].pop('resume_after_seq',None)
   case['response'].pop('anonymize',None)
+ if case['id']=='recoverProtectedContext':
+  turn='cmpl_01j5abcdefghjkmnpqrstvwxyz'
+  case['parameters']['TurnID']=turn
+  case['response']['turn_id']=turn
+  case['response']['messages']=[{'role':'user','content':'fixture'}]
  if case['id']=='recoverChatDictionary':
   case['parameters'].pop('TurnID',None)
   case['response']['chat_id']=case['parameters']['ChatID']
+ if case['id'] in {'createProjectTool','updateProjectTool'}:case['body'].pop('pii',None)
+ if case['id']=='resolveChatTool':case['body'].pop('pii_fields',None)
  if case['id']=='listChatAttachments':case['response']={'data':{'attachments':[json.loads((root/'testdata/chat-attachments/ready.json').read_text())['data']]}}
  if case['id'].startswith('createWiki'):case['body']={'webhook_url':'https://receiver.example/wiki'}
  if case['id']=='getWikiCategoryIndex':case['parameters'].pop('All',None)
@@ -299,7 +314,7 @@ for entry in scoped_cases:
  if entry['id']=='quoteCompanyBillingTopup':
   entry['response']['data'].update(credit_amount='100.000000000000',amount_before_tax='100.000000000000')
  if entry['id']=='internalChatAttachmentResolve':
-  entry['body']={'project_id':'prj_qa','api_key_id':'key_qa','workspace_id':'wsp_qa','chat_id':'cht_qa','message':'synthetic','idempotency_key':'qa-fixture','attachment_ids':[]}
+  entry['body']={'project_id':'prj_qa','api_key_id':'key_qa','workspace_id':'wsp_qa','chat_id':'cht_qa','message':'synthetic','idempotency_key':'qa-fixture','attachment_ids':[],'protected_context_digest':'a'*64,'tool_pii_digest':'b'*64}
   entry['response']={'data':{'project_id':'prj_qa','api_key_id':'key_qa','input_id':'cmi_qa','turn_id':'cmpl_qa','message':'synthetic','prepared_input':'synthetic','manifest':[],'accepted':True}}
 (root/'testdata/scoped-api-cases.json').write_text(json.dumps(scoped_cases,indent=2)+'\n')
 

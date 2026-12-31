@@ -46,6 +46,19 @@ func (c *Client) checkMutation(ctx context.Context, op operation, params map[str
 	if op.ID == "recoverChatDictionary" {
 		return c.checkDictionaryRead(ctx, params)
 	}
+	if op.ID == "recoverProtectedContext" {
+		if c.config.LegacyReadOnly {
+			return &CompatibilityError{Reason: "protected context requires contract 3"}
+		}
+		if t, _ := params["turn_id"].(string); t == "" {
+			return errors.New("envai: protected context turn_id is required")
+		}
+		caps, err := c.GetCapabilities(ctx, GetCapabilitiesParams{})
+		if err != nil || !featureAdvertised(caps.Features, "protected_client_context_v1") {
+			return &CompatibilityError{Reason: "server does not advertise protected_client_context_v1"}
+		}
+		return nil
+	}
 	if op.ID == "getDetachedTask" {
 		// A job waiter that already negotiated its own capability for this exact
 		// read marks the context; every other caller keeps the detached_background
@@ -57,6 +70,50 @@ func (c *Client) checkMutation(ctx context.Context, op operation, params map[str
 			return nil
 		}
 		return c.requireFeatures(ctx, "detached_background")
+	}
+	if op.ID == "createProjectTool" || op.ID == "updateProjectTool" || op.ID == "resolveChatTool" {
+		data, err := json.Marshal(body)
+		if err != nil {
+			return err
+		}
+		var flags map[string]json.RawMessage
+		if json.Unmarshal(data, &flags) != nil {
+			return errors.New("envai: invalid tool privacy payload")
+		}
+		field, definition := "pii", map[string]string{"createProjectTool": "ProjectToolCreateRequest", "updateProjectTool": "ProjectToolUpdateRequest", "resolveChatTool": "ToolOutputRequest"}[op.ID]
+		if op.ID == "resolveChatTool" {
+			field = "pii_fields"
+		}
+		if len(aliasedKeys(flags, field)) != 0 {
+			return errors.New("envai: ambiguous privacy field")
+		}
+		if _, present := flags[field]; present {
+			if validateDefinition("openapi.json", definition, data) != nil {
+				return errors.New("envai: invalid tool privacy payload")
+			}
+			if op.ID != "resolveChatTool" {
+				caps, err := c.GetCapabilities(ctx, GetCapabilitiesParams{})
+				if err != nil || !featureAdvertised(caps.Features, "tool_pii_policy_v1") {
+					return &CompatibilityError{Reason: "server does not advertise tool_pii_policy_v1"}
+				}
+			}
+		}
+	}
+	if op.ID == "sendChatMessage" {
+		data, err := json.Marshal(body)
+		if err != nil {
+			return err
+		}
+		var flags map[string]json.RawMessage
+		if json.Unmarshal(data, &flags) != nil {
+			return errors.New("envai: invalid message")
+		}
+		if _, present := flags["protected_context"]; present || flags["resume_after_seq"] != nil {
+			key, _ := params["Idempotency-Key"].(string)
+			if strings.TrimSpace(key) == "" {
+				return errors.New("envai: protected context requires Idempotency-Key")
+			}
+		}
 	}
 	if !negotiated(op) || op.Method == "GET" {
 		return nil
@@ -112,6 +169,14 @@ func (c *Client) checkMutation(ctx context.Context, op operation, params map[str
 	if (op.ID == "deliverWorkflowResult" || op.ID == "delegateToTeam" || op.ID == "cancelDetachedTask" || op.ID == "classifyPhase" || op.ID == "classifyChoice" || op.ID == "startIndependentJob") && !c.config.NativeTasks {
 		return &CompatibilityError{Reason: "native API requires Config.NativeTasks"}
 	}
+	if op.ID == "resolveChatTool" {
+		data, _ := json.Marshal(body)
+		var flags map[string]json.RawMessage
+		_ = json.Unmarshal(data, &flags)
+		if _, present := flags["pii_fields"]; present {
+			requiredFeatures = append(requiredFeatures, "tool_pii_policy_v1")
+		}
+	}
 	switch op.ID {
 	case "deliverWorkflowResult":
 		requiredFeatures = append(requiredFeatures, "native_deliveries")
@@ -140,6 +205,14 @@ func (c *Client) checkMutation(ctx context.Context, op operation, params map[str
 			_ = json.Unmarshal(flags["origin_turn_id"], &origin)
 			if origin == "" {
 				requiredFeatures = append(requiredFeatures, "originless_deliveries")
+			}
+		}
+		if op.ID == "sendChatMessage" {
+			if _, ok := flags["protected_context"]; ok || flags["resume_after_seq"] != nil {
+				requiredFeatures = append(requiredFeatures, "protected_client_context_v1")
+			}
+			if _, ok := flags["tool_pii_fields"]; ok {
+				requiredFeatures = append(requiredFeatures, "tool_pii_policy_v1")
 			}
 		}
 		if raw, ok := flags["strict_model"]; ok {

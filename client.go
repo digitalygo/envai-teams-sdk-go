@@ -446,7 +446,7 @@ func (c *Client) do(ctx context.Context, id string, params map[string]any, body 
 		if op.Authenticated {
 			req.Header.Set("Authorization", "Bearer "+c.config.APIKey)
 		}
-		if op.ID == "recoverChatDictionary" {
+		if op.ID == "recoverChatDictionary" || op.ID == "recoverProtectedContext" {
 			req.Header.Set("Cache-Control", "no-store")
 		}
 		if jobWait != nil {
@@ -495,6 +495,9 @@ func (c *Client) do(ctx context.Context, id string, params map[string]any, body 
 					resp.Body.Close()
 					return nil, &CompatibilityError{Reason: "mismatched dictionary recovery response acknowledgment"}
 				}
+			}
+			if op.ID == "recoverProtectedContext" || (op.ID == "sendChatMessage" && protectedMessage(body)) {
+				return nil, c.protectedAPIError(resp, op.ID)
 			}
 			apiErr := c.apiError(resp, jobWait)
 			var api *APIError
@@ -562,6 +565,30 @@ func wait(ctx context.Context, d time.Duration) error {
 		return nil
 	}
 }
+
+// A protected endpoint is not a trusted source of diagnostic text. Decode
+// only its bounded canonical error envelope and retain exact recovery codes for
+// the status/operation combinations defined by the server.
+func (c *Client) protectedAPIError(resp *http.Response, operation string) error {
+	defer resp.Body.Close()
+	result := &APIError{Status: resp.StatusCode}
+	const limit = 32768
+	raw, err := io.ReadAll(io.LimitReader(resp.Body, limit+1))
+	if err != nil || len(raw) > limit {
+		return result
+	}
+	var envelope, fields map[string]json.RawMessage
+	if json.Unmarshal(raw, &envelope) != nil || len(aliasedKeys(envelope, "error")) != 0 ||
+		json.Unmarshal(envelope["error"], &fields) != nil || len(aliasedKeys(fields, "code")) != 0 {
+		return result
+	}
+	var code string
+	if json.Unmarshal(fields["code"], &code) == nil {
+		result.Code = protectedRecoveryCode(operation, result.Status, code)
+	}
+	return result
+}
+
 func (c *Client) apiError(resp *http.Response, jobWait context.Context) error {
 	defer resp.Body.Close()
 	e := &APIError{Status: resp.StatusCode, RequestID: resp.Header.Get("X-Request-ID"), RetryAfter: retryAfter(resp.Header.Get("Retry-After"))}
@@ -592,8 +619,17 @@ func (c *Client) call(ctx context.Context, id string, params map[string]any, bod
 	defer cancel()
 	resp, err := c.do(ctx, id, params, body, "application/json")
 	if err != nil {
+		if id == "recoverProtectedContext" {
+			return sanitizePrivacyReadFailure(id, err)
+		}
 		if id == "recoverChatDictionary" {
 			return sanitizeDictionaryFailure(err)
+		}
+		if id == "sendChatMessage" && protectedMessage(body) {
+			var compatibility *CompatibilityError
+			if errors.As(err, &compatibility) {
+				return &CompatibilityError{Reason: compatibility.Reason}
+			}
 		}
 		return err
 	}
@@ -609,6 +645,9 @@ func (c *Client) call(ctx context.Context, id string, params map[string]any, bod
 	}
 	if err != nil {
 		err = transportFailure(id, err)
+		if id == "recoverProtectedContext" {
+			return sanitizePrivacyReadFailure(id, err)
+		}
 		if id == "recoverChatDictionary" {
 			return sanitizeDictionaryFailure(err)
 		}
@@ -621,6 +660,17 @@ func (c *Client) call(ctx context.Context, id string, params map[string]any, bod
 		if err = validateProtectedAcceptance(resp.StatusCode, b); err != nil {
 			return err
 		}
+	}
+	if id == "recoverProtectedContext" {
+		snapshot, ok := out.(*ProtectedContextResponse)
+		if !ok || resp.StatusCode != 200 || validateDefinition("openapi.json", "ProtectedContextResponse", b) != nil || json.Unmarshal(b, snapshot) != nil {
+			return &ProtocolError{"invalid protected context response"}
+		}
+		if snapshot.TurnID != params["turn_id"] {
+			*snapshot = ProtectedContextResponse{}
+			return &CompatibilityError{Reason: "protected context did not match requested turn"}
+		}
+		return nil
 	}
 	if id == "recoverChatDictionary" {
 		dictionary, ok := out.(*DictionaryRecoveryResponse)

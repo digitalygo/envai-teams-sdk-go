@@ -1091,7 +1091,9 @@
       "chat_id": "cht_qa",
       "message": "synthetic",
       "idempotency_key": "qa-fixture",
-      "attachment_ids": []
+      "attachment_ids": [],
+      "protected_context_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "tool_pii_digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
     },
     "status": 200,
     "response": {
