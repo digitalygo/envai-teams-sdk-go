@@ -1082,7 +1082,7 @@ func TestGeneratedFixtureDoesNotClaimThreeLogViews(t *testing.T) {
 		ID           string `json:"id"`
 		ResponseView string `json:"response_view"`
 	}
-	if json.Unmarshal(raw, &cases) != nil || len(cases) != 94 {
+	if json.Unmarshal(raw, &cases) != nil || len(cases) != 95 {
 		t.Fatal("invalid generated fixture inventory")
 	}
 	found := false

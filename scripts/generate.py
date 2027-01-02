@@ -6,6 +6,9 @@ api=yaml.load((root/'contract/openapi.yaml').read_text(),Loader=Loader)
 overlay=json.loads((root/'contract/pii-overlay.json').read_text())
 api['components']['schemas'].update(overlay['schemas'])
 api['paths'].update(overlay['paths'])
+turn_overlay=json.loads((root/'contract/client-turn-context-overlay.json').read_text())
+api['components']['schemas'].update(turn_overlay['schemas'])
+api['paths'].update(turn_overlay['paths'])
 schemas=api['components']['schemas']
 allowed_operations=set(json.loads((root/'scripts/sdk-operations.json').read_text()))
 project_operations=set(json.loads((root/'scripts/project-sdk-operations.json').read_text()))
@@ -226,6 +229,10 @@ for case in cases:
   if wiki:
    for key in ('created_at','updated_at'):
     wiki[key]='2026-12-01T10:00:00Z'
+ if case['id']=='sendChatMessageWithModel':
+  case['body']={'message':'fixture','model':'vendor/model','client_turn_context':{'system_prompt':'fixture','tools':[]}}
+  case['parameters']['IdempotencyKey']='fixture-key'
+  case['response']={'status':'accepted','turn_id':'cmpl_01j5abcdefghjkmnpqrstvwxyz','client_turn_context_digest':'a'*64}
  if case['id']=='sendChatMessage':
   case['body'].pop('anonymize',None)
   case['body'].pop('dictionary',None)

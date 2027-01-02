@@ -2954,3 +2954,20 @@ func (c *Client) RecoverProtectedContext(ctx context.Context, req RecoverProtect
 	err := c.call(ctx, "recoverProtectedContext", p, nil, &out)
 	return out, err
 }
+
+type SendChatMessageWithModelParams struct {
+	ChatID         string
+	IdempotencyKey Optional[string]
+	Body           ChatMessageWithModelRequest
+}
+
+func (c *Client) SendChatMessageWithModel(ctx context.Context, req SendChatMessageWithModelParams) (ChatMessageAccepted, error) {
+	p := map[string]any{}
+	p["chat_id"] = req.ChatID
+	if req.IdempotencyKey.Set {
+		p["Idempotency-Key"] = req.IdempotencyKey.Value
+	}
+	var out ChatMessageAccepted
+	err := c.call(ctx, "sendChatMessageWithModel", p, req.Body, &out)
+	return out, err
+}

@@ -160,6 +160,9 @@ func (c *Client) checkMutation(ctx context.Context, op operation, params map[str
 		}
 	}
 	requiredFeatures := []string{}
+	if op.ID == "sendChatMessageWithModel" {
+		requiredFeatures = append(requiredFeatures, "client_turn_context_v1")
+	}
 	if op.ID == "sendChatMessage" && protectedMessage(body) {
 		requiredFeatures = append(requiredFeatures, piiCapability)
 	}

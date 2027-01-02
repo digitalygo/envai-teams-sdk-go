@@ -7,7 +7,7 @@ Typed Go client for the Envai Teams HTTP API and Agent Team Protocol (ATP v3, wi
 
 The existing published baseline is [`v1.0.0`](https://github.com/digitalygo/envai-teams-sdk-go/releases/tag/v1.0.0). This source checkout adds the certified protected-context and tool PII protocol for the next release. Pin a reviewed commit for the new features until the release is available.
 
-Includes named, typed methods covering the scoped **151-operation effective contract** across independent credential scopes (94 project operations, 91 callable plus 3 unsupported API-key stubs), **42 typed ATP events**, SSE streaming, turn helpers, and opt-in signed client tools. No local filesystem or shell handlers are installed.
+Includes named, typed methods covering the scoped **152-operation effective contract** across independent credential scopes (95 project operations, 92 callable plus 3 unsupported API-key stubs), **42 typed ATP events**, SSE streaming, turn helpers, and opt-in signed client tools. No local filesystem or shell handlers are installed.
 
 > [!note]
 > The new protected-context route and tool-field policy are implemented in this source checkout, not the previously published v1.0.0 baseline. See [protected context and field-level PII](docs/protected-context.md) for the corresponding Teams contract and feature requirements.
@@ -229,10 +229,14 @@ Workspaces, chats, agents and teams replace UserID ownership with ProjectID and 
 
 Tool registration is project-wide, not user-wide. Use ProjectTool methods and models. Deprecated UserTool aliases forward to project-scoped operations; they do not retain user-wide visibility. A project key selects its project, and any supplied project header must match it. Definition normalization ignores server-owned identity and audit metadata.
 
-The byte-exact base server snapshot contains 150 operations; the separate protected-context PII overlay adds one project operation. The effective scoped SDK surface is 151 operations, with 94 project methods (91 callable plus 3 discoverable API-key administration stubs). API-key list/create/delete still fail locally on the project client with ErrAPIKeyManagementUnsupported; use HumanSessionClient with its own authenticated session and CSRF token instead. See [credential-scoped clients](docs/credential-scopes.md) for scoped construction and security boundaries.
+The byte-exact base server snapshot contains 150 operations; the separate protected-context PII overlay adds one project operation. The effective scoped SDK surface is 152 operations, with 95 project methods (92 callable plus 3 discoverable API-key administration stubs). API-key list/create/delete still fail locally on the project client with ErrAPIKeyManagementUnsupported; use HumanSessionClient with its own authenticated session and CSRF token instead. See [credential-scoped clients](docs/credential-scopes.md) for scoped construction and security boundaries.
 
 Explicit historical legacy completion reads retain their frozen numeric/owner contract; current strict response validation still requires project ownership fields.
 
 ### Protected context and field-level PII
 
 See [protected conversation context and tool field policy](docs/protected-context.md).
+
+### Client-owned exact-model turns
+
+`SendChatMessageWithModel` submits a `ChatMessageWithModelRequest` on the ATP v3 exact-model route. It requires `client_turn_context_v1` support, a nonempty idempotency key and a standalone agent explicitly configured with `client_turn_context_v1: true` and an empty system prompt. Pass `ClientTurnContext` with the complete prompt and exact `ClientTurnTool` declarations for this turn. `ClientTurnContextDigest` on the accepted response contains the admitted SHA-256 receipt; it is required on this route. Keep the existing `SendChatMessage` method for ordinary, attachment or protected messages. The SDK's separate client-turn projection is pinned to Envai Teams commit `4f3257af2b90e408c03dd8a2ed10cc58ea946975` and doesn't repin unrelated APIs.

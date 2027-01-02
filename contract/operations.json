@@ -3953,5 +3953,32 @@
         "repeated": false
       }
     ]
+  },
+  {
+    "id": "sendChatMessageWithModel",
+    "method": "POST",
+    "path": "/atp/v3/chats/{chat_id}/messages-with-model",
+    "authenticated": true,
+    "scopes": [
+      "bearerAuth"
+    ],
+    "project_surface": true,
+    "kind": "json",
+    "body": "json",
+    "unwrap": false,
+    "parameters": [
+      {
+        "name": "chat_id",
+        "in": "path",
+        "required": true,
+        "repeated": false
+      },
+      {
+        "name": "Idempotency-Key",
+        "in": "header",
+        "required": false,
+        "repeated": false
+      }
+    ]
   }
 ]

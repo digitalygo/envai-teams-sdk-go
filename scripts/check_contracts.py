@@ -27,7 +27,7 @@ def verify(root):
         assert provenance['status'] == 'working-tree snapshot awaiting guarded backend publication'
     else:
         assert re.fullmatch('[0-9a-f]{40}', EXPECTED_CONTRACT_COMMIT)
-    assert provenance['protocol_version'] == 3 and provenance['operations'] == 151
+    assert provenance['protocol_version'] == 3 and provenance['operations'] == 152
     assert provenance['server_operations'] == 159
     sources = provenance['sources']
     assert set(sources) == set(expected_paths), 'Incomplete source inventory'
@@ -59,6 +59,12 @@ def verify(root):
     assert re.fullmatch('[0-9a-f]{64}', overlay['source_sha256'])
     assert provenance['pii_overlay_source'] == {key: overlay[key] for key in ('source_commit', 'source_sha256')}
     assert list(overlay['paths']) == ['/atp/v3/chats/{chat_id}/protected-context']
+    turn_meta = provenance['client_turn_context_overlay']
+    turn_bytes = (root / turn_meta['snapshot_path']).read_bytes()
+    turn = json.loads(turn_bytes)
+    assert hashlib.sha256(turn_bytes).hexdigest() == turn_meta['sha256']
+    assert turn['source_commit'] == turn_meta['source_commit'] and turn['source_sha256'] == turn_meta['source_sha256']
+    assert list(turn['paths']) == ['/atp/v3/chats/{chat_id}/messages-with-model']
     legacy = provenance['legacy_artifacts']['completion-v2.json']
     assert legacy['source_commit'] == '55275860c9a950eaad8e39e9d2b728149084779c'
     assert legacy['source_git_blob_sha'] == '2d3fe7581229a6fb7a798c99ecccfe5f823fa6ed'
@@ -67,11 +73,11 @@ def verify(root):
     expected = json.loads((root / 'testdata/operations.json').read_text())
     allowed = set(json.loads((root / 'scripts/sdk-operations.json').read_text()))
     ids = {op['id'] for op in actual}
-    assert len(allowed) == 151 and len(actual) == 151 and len(expected) == 151
+    assert len(allowed) == 152 and len(actual) == 152 and len(expected) == 152
     assert ids == allowed and REQUIRED_OPERATIONS <= ids
     assert API_KEY_STUBS <= ids
     project = set(json.loads((root / 'scripts/project-sdk-operations.json').read_text()))
-    assert len(project) == 94 and project == {op['id'] for op in actual if op['project_surface']}
+    assert len(project) == 95 and project == {op['id'] for op in actual if op['project_surface']}
     schema = json.loads((root / 'contract/openapi.json').read_text())
     canonical = {}
     for path, methods in schema['paths'].items():
@@ -88,7 +94,7 @@ def verify(root):
     for op in actual:
         method, path, scopes = canonical[op['id']]
         assert (op['method'], op['path'], set(op['scopes'])) == (method, path, scopes), op['id']
-    assert Counter(scope for op in actual for scope in op['scopes']) == Counter({'bearerAuth':85, 'session':100, 'public':9, 'internalServiceBearer':2, 'billingServiceSignature':4})
+    assert Counter(scope for op in actual for scope in op['scopes']) == Counter({'bearerAuth':86, 'session':100, 'public':9, 'internalServiceBearer':2, 'billingServiceSignature':4})
     assert 'getProjectLogs' in ids
     assert [{k: op[k] for k in ['id', 'method', 'path', 'authenticated']} for op in actual] == expected
     logs = next(op for op in actual if op['id'] == 'getProjectLogs')
@@ -96,4 +102,4 @@ def verify(root):
 
 if __name__ == '__main__':
     verify(pathlib.Path(__file__).resolve().parent.parent)
-    print('All 6 shared contracts, attributed fixtures and 151-operation scoped inventory verified')
+    print('All 6 shared contracts, attributed fixtures and 152-operation scoped inventory verified')

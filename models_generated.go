@@ -2851,16 +2851,17 @@ func (v ChatMessageRequest) MarshalJSON() ([]byte, error) {
 }
 
 type ChatMessageAccepted struct {
-	Status        string                     `json:"status"`
-	TurnID        string                     `json:"turn_id"`
-	AttachmentIDs Optional[[]string]         `json:"attachment_ids,omitzero"`
-	Anonymize     Optional[bool]             `json:"anonymize,omitzero"`
-	Extra         map[string]json.RawMessage `json:"-"`
+	Status                  string                     `json:"status"`
+	TurnID                  string                     `json:"turn_id"`
+	AttachmentIDs           Optional[[]string]         `json:"attachment_ids,omitzero"`
+	Anonymize               Optional[bool]             `json:"anonymize,omitzero"`
+	ClientTurnContextDigest Optional[string]           `json:"client_turn_context_digest,omitzero"`
+	Extra                   map[string]json.RawMessage `json:"-"`
 }
 
 func (v *ChatMessageAccepted) UnmarshalJSON(b []byte) error {
 	type plain ChatMessageAccepted
-	body, extra, err := exactCanonicalFields(b, []string{"status", "turn_id", "attachment_ids", "anonymize"})
+	body, extra, err := exactCanonicalFields(b, []string{"status", "turn_id", "attachment_ids", "anonymize", "client_turn_context_digest"})
 	if err != nil {
 		return err
 	}
@@ -5427,6 +5428,29 @@ type ToolPIIPolicy struct {
 type ToolPIISelection struct {
 	Input  Optional[[]string] `json:"input,omitzero"`
 	Output Optional[[]string] `json:"output,omitzero"`
+}
+
+type ClientTurnTool struct {
+	Name           string                     `json:"name"`
+	Description    string                     `json:"description"`
+	Parameters     map[string]json.RawMessage `json:"parameters"`
+	TimeoutSeconds Optional[int64]            `json:"timeout_seconds,omitzero"`
+}
+
+type ClientTurnContext struct {
+	SystemPrompt string           `json:"system_prompt"`
+	Tools        []ClientTurnTool `json:"tools"`
+}
+
+type ChatMessageWithModelRequest struct {
+	Message           string            `json:"message"`
+	Model             string            `json:"model"`
+	ReasoningEffort   Optional[string]  `json:"reasoning_effort,omitzero"`
+	ContextDigest     Optional[string]  `json:"context_digest,omitzero"`
+	ClientTurnContext ClientTurnContext `json:"client_turn_context"`
+	ContextSummary    Optional[bool]    `json:"context_summary,omitzero"`
+	MaxOutputTokens   Optional[int64]   `json:"max_output_tokens,omitzero"`
+	Anonymize         Optional[bool]    `json:"anonymize,omitzero"`
 }
 
 type UserTool = ProjectTool

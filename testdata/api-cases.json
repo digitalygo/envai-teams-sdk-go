@@ -168,7 +168,8 @@
     "response": {
       "status": "accepted",
       "turn_id": "cmpl_01j5abcdefghjkmnpqrstvwxyz",
-      "attachment_ids": []
+      "attachment_ids": [],
+      "client_turn_context_digest": "fixture"
     }
   },
   {
@@ -2493,6 +2494,28 @@
       "dictionary_revision": 1,
       "receipt": "fixture",
       "dictionary": {}
+    }
+  },
+  {
+    "id": "sendChatMessageWithModel",
+    "go_name": "SendChatMessageWithModel",
+    "parameters": {
+      "ChatID": "cht_01j5abcdefghjkmnpqrstvwxyz",
+      "IdempotencyKey": "fixture-key"
+    },
+    "body": {
+      "message": "fixture",
+      "model": "vendor/model",
+      "client_turn_context": {
+        "system_prompt": "fixture",
+        "tools": []
+      }
+    },
+    "status": 202,
+    "response": {
+      "status": "accepted",
+      "turn_id": "cmpl_01j5abcdefghjkmnpqrstvwxyz",
+      "client_turn_context_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
     }
   }
 ]

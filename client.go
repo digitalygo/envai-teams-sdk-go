@@ -387,6 +387,16 @@ func (c *Client) do(ctx context.Context, id string, params map[string]any, body 
 			}
 		}
 	}
+	if op.ID == "sendChatMessageWithModel" {
+		raw, marshalErr := json.Marshal(body)
+		if marshalErr != nil || validateDefinition("openapi.json", "ChatMessageWithModelRequest", raw) != nil {
+			return nil, errors.New("envai: invalid client turn context request")
+		}
+		key, _ := params["Idempotency-Key"].(string)
+		if strings.TrimSpace(key) == "" {
+			return nil, errors.New("envai: client turn context requires Idempotency-Key")
+		}
+	}
 	if c.config.StrictValidation {
 		if err = c.validateStrictRequest(op, params, body); err != nil {
 			return nil, err
@@ -655,6 +665,13 @@ func (c *Client) call(ctx context.Context, id string, params map[string]any, bod
 	}
 	if int64(len(b)) > c.config.MaxResponseBytes {
 		return errors.New("envai: response exceeds configured limit")
+	}
+	if id == "sendChatMessageWithModel" {
+		var receipt map[string]json.RawMessage
+		var digest string
+		if resp.StatusCode != 202 || json.Unmarshal(b, &receipt) != nil || json.Unmarshal(receipt["client_turn_context_digest"], &digest) != nil || len(digest) != 64 || strings.Trim(digest, "0123456789abcdef") != "" {
+			return &ProtocolError{"invalid client turn context acceptance"}
+		}
 	}
 	if id == "sendChatMessage" && protectedMessage(body) {
 		if err = validateProtectedAcceptance(resp.StatusCode, b); err != nil {
