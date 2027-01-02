@@ -232,7 +232,7 @@ for case in cases:
  if case['id']=='sendChatMessageWithModel':
   case['body']={'message':'fixture','model':'vendor/model','client_turn_context':{'system_prompt':'fixture','tools':[]}}
   case['parameters']['IdempotencyKey']='fixture-key'
-  case['response']={'status':'accepted','turn_id':'cmpl_01j5abcdefghjkmnpqrstvwxyz','client_turn_context_digest':'a'*64}
+  case['response']={'status':'accepted','turn_id':'cmpl_01j5abcdefghjkmnpqrstvwxyz','client_turn_context_digest':'67bc42163ffc67699eb1b6bf173b5a2bf6e2493a8c3cc0191591560c65e0a7aa'}
  if case['id']=='sendChatMessage':
   case['body'].pop('anonymize',None)
   case['body'].pop('dictionary',None)

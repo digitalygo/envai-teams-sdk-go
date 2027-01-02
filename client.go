@@ -3,10 +3,13 @@ package envai
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"embed"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/cyberphone/json-canonicalization/go/src/webpki.org/jsoncanonicalizer"
 	"io"
 	"math/rand/v2"
 	"mime/multipart"
@@ -625,6 +628,24 @@ func (c *Client) apiError(resp *http.Response, jobWait context.Context) error {
 	return e
 }
 func (c *Client) call(ctx context.Context, id string, params map[string]any, body any, out any) error {
+	var expectedClientTurnDigest string
+	if id == "sendChatMessageWithModel" {
+		submitted, err := json.Marshal(body)
+		if err != nil {
+			return errors.New("envai: invalid client turn context request")
+		}
+		var fields map[string]json.RawMessage
+		if json.Unmarshal(submitted, &fields) != nil {
+			return errors.New("envai: invalid client turn context request")
+		}
+		contextJSON, err := jsoncanonicalizer.Transform(fields["client_turn_context"])
+		if err != nil {
+			return errors.New("envai: invalid client turn context canonical JSON")
+		}
+		digest := sha256.Sum256(contextJSON)
+		expectedClientTurnDigest = hex.EncodeToString(digest[:])
+		body = json.RawMessage(submitted)
+	}
 	ctx, cancel := context.WithTimeout(ctx, c.config.RequestTimeout)
 	defer cancel()
 	resp, err := c.do(ctx, id, params, body, "application/json")
@@ -669,7 +690,7 @@ func (c *Client) call(ctx context.Context, id string, params map[string]any, bod
 	if id == "sendChatMessageWithModel" {
 		var receipt map[string]json.RawMessage
 		var digest string
-		if resp.StatusCode != 202 || json.Unmarshal(b, &receipt) != nil || json.Unmarshal(receipt["client_turn_context_digest"], &digest) != nil || len(digest) != 64 || strings.Trim(digest, "0123456789abcdef") != "" {
+		if resp.StatusCode != 202 || json.Unmarshal(b, &receipt) != nil || json.Unmarshal(receipt["client_turn_context_digest"], &digest) != nil || digest != expectedClientTurnDigest {
 			return &ProtocolError{"invalid client turn context acceptance"}
 		}
 	}

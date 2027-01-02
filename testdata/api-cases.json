@@ -2515,7 +2515,7 @@
     "response": {
       "status": "accepted",
       "turn_id": "cmpl_01j5abcdefghjkmnpqrstvwxyz",
-      "client_turn_context_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      "client_turn_context_digest": "67bc42163ffc67699eb1b6bf173b5a2bf6e2493a8c3cc0191591560c65e0a7aa"
     }
   }
 ]

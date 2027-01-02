@@ -18,10 +18,11 @@ func TestClientOwnedTurnExactWireAndGuards(t *testing.T) {
 		wantPost   bool
 		wantErr    bool
 	}{
-		{"accepted", true, true, strings.Repeat("a", 64), true, false},
+		{"accepted", true, true, "dabab971fd9150ea8d803e8a761f7d4d63193812cefd8d83ac39b9a25f28c607", true, false},
 		{"missing capability", false, true, "", false, true},
 		{"missing idempotency", true, false, "", false, true},
 		{"missing digest", true, true, "", true, true},
+		{"mismatched digest", true, true, strings.Repeat("a", 64), true, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			posts := 0
